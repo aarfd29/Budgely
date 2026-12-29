@@ -84,9 +84,11 @@
         "Sources/Features/QuickAdd/",
         "Sources/Features/Analytics/",
         "Sources/Features/BudgetsSettings/",
+        "Sources/Features/VirtualCards/",
         "Sources/DesignSystem/",
         "Sources/AppShell/",
-        "Resources/Localizable.xcstrings"
+        "Resources/Localizable.xcstrings",
+        "Tests/FeatureMotionTests/"
       ],
       "requiredSkills": [
         ".agents/skills/budgely-ios-hig-ui/SKILL.md"

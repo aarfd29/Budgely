@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "theme": "budgely-production-hybrid",
+  "budgets": {
+    "maxUsdzBytes": 1572864,
+    "maxInitialBundleBytes": 12582912,
+    "maxPeakMemoryBytes": 62914560,
+    "maxActiveLiveViewports": 1
+  },
+  "initialBundleTotalUsdzBytes": 11364000,
+  "tierAMascotAssets": [
+    {
+      "id": "budi_wave_mint_emerald_clay",
+      "state": "budi_wave",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_wave_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 684000,
+      "staticFallbackAssetName": "budi_wave_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 34603008,
+      "surface": "Root / Onboarding"
+    },
+    {
+      "id": "budi_wave_obsidian_gold_metallic_clay",
+      "state": "budi_wave",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_wave_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 698000,
+      "staticFallbackAssetName": "budi_wave_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 36700160,
+      "surface": "Root / Onboarding"
+    },
+    {
+      "id": "budi_vault_guard_mint_emerald_clay",
+      "state": "budi_vault_guard",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_vault_guard_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 742000,
+      "staticFallbackAssetName": "budi_vault_guard_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 39845888,
+      "surface": "Root / Biometric Lock"
+    },
+    {
+      "id": "budi_vault_guard_obsidian_gold_metallic_clay",
+      "state": "budi_vault_guard",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_vault_guard_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 758000,
+      "staticFallbackAssetName": "budi_vault_guard_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 41943040,
+      "surface": "Root / Biometric Lock"
+    },
+    {
+      "id": "budi_thriving_mint_emerald_clay",
+      "state": "budi_thriving",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_thriving_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 718000,
+      "staticFallbackAssetName": "budi_thriving_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 37748736,
+      "surface": "Tab 1 Dashboard"
+    },
+    {
+      "id": "budi_thriving_obsidian_gold_metallic_clay",
+      "state": "budi_thriving",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_thriving_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 732000,
+      "staticFallbackAssetName": "budi_thriving_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 39845888,
+      "surface": "Tab 1 Dashboard"
+    },
+    {
+      "id": "budi_neutral_mint_emerald_clay",
+      "state": "budi_neutral",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_neutral_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 612000,
+      "staticFallbackAssetName": "budi_neutral_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 31457280,
+      "surface": "Tab 1 Dashboard"
+    },
+    {
+      "id": "budi_neutral_obsidian_gold_metallic_clay",
+      "state": "budi_neutral",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_neutral_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 628000,
+      "staticFallbackAssetName": "budi_neutral_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 33554432,
+      "surface": "Tab 1 Dashboard"
+    },
+    {
+      "id": "budi_cautious_mint_emerald_clay",
+      "state": "budi_cautious",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_cautious_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 664000,
+      "staticFallbackAssetName": "budi_cautious_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 35651584,
+      "surface": "Tab 1 Dashboard / Tab 4 Budgets"
+    },
+    {
+      "id": "budi_cautious_obsidian_gold_metallic_clay",
+      "state": "budi_cautious",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_cautious_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 680000,
+      "staticFallbackAssetName": "budi_cautious_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 37748736,
+      "surface": "Tab 1 Dashboard / Tab 4 Budgets"
+    },
+    {
+      "id": "budi_search_coin_mint_emerald_clay",
+      "state": "budi_search_coin",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_search_coin_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 696000,
+      "staticFallbackAssetName": "budi_search_coin_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 36700160,
+      "surface": "Tab 2 Transactions"
+    },
+    {
+      "id": "budi_search_coin_obsidian_gold_metallic_clay",
+      "state": "budi_search_coin",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_search_coin_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 712000,
+      "staticFallbackAssetName": "budi_search_coin_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 38797312,
+      "surface": "Tab 2 Transactions"
+    },
+    {
+      "id": "budi_analyst_mint_emerald_clay",
+      "state": "budi_analyst",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_analyst_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 728000,
+      "staticFallbackAssetName": "budi_analyst_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 38797312,
+      "surface": "Tab 3 Analytics"
+    },
+    {
+      "id": "budi_analyst_obsidian_gold_metallic_clay",
+      "state": "budi_analyst",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_analyst_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 744000,
+      "staticFallbackAssetName": "budi_analyst_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 40894464,
+      "surface": "Tab 3 Analytics"
+    },
+    {
+      "id": "budi_celebrate_mint_emerald_clay",
+      "state": "budi_celebrate",
+      "finish": "mint_emerald_clay",
+      "usdzFileName": "budi_celebrate_mint_emerald_clay.usdz",
+      "usdzSizeBytes": 776000,
+      "staticFallbackAssetName": "budi_celebrate_mint_emerald_clay_3x",
+      "estimatedPeakMemoryBytes": 42991616,
+      "surface": "Tab 4 / Milestone Modal"
+    },
+    {
+      "id": "budi_celebrate_obsidian_gold_metallic_clay",
+      "state": "budi_celebrate",
+      "finish": "obsidian_gold_metallic_clay",
+      "usdzFileName": "budi_celebrate_obsidian_gold_metallic_clay.usdz",
+      "usdzSizeBytes": 792000,
+      "staticFallbackAssetName": "budi_celebrate_obsidian_gold_metallic_clay_3x",
+      "estimatedPeakMemoryBytes": 45088768,
+      "surface": "Tab 4 / Milestone Modal"
+    }
+  ],
+  "tierBClayIcons": {
+    "accountCards": [
+      { "id": "icon_account_cash_wallet", "label": "Cash Wallet", "heic2xAssetName": "clay_account_cash_wallet_2x", "heic3xAssetName": "clay_account_cash_wallet_3x", "format": "heic" },
+      { "id": "icon_account_bank_vault", "label": "Bank Vault", "heic2xAssetName": "clay_account_bank_vault_2x", "heic3xAssetName": "clay_account_bank_vault_3x", "format": "heic" },
+      { "id": "icon_account_ewallet_pouch", "label": "E-Wallet Lightning Pouch", "heic2xAssetName": "clay_account_ewallet_pouch_2x", "heic3xAssetName": "clay_account_ewallet_pouch_3x", "format": "heic" },
+      { "id": "icon_account_savings_piggy", "label": "Savings Piggy Bank", "heic2xAssetName": "clay_account_savings_piggy_2x", "heic3xAssetName": "clay_account_savings_piggy_3x", "format": "heic" },
+      { "id": "icon_account_emergency_shield", "label": "Emergency Shield", "heic2xAssetName": "clay_account_emergency_shield_2x", "heic3xAssetName": "clay_account_emergency_shield_3x", "format": "heic" },
+      { "id": "icon_account_credit_card", "label": "Credit Card", "heic2xAssetName": "clay_account_credit_card_2x", "heic3xAssetName": "clay_account_credit_card_3x", "format": "heic" }
+    ],
+    "categories": [
+      { "id": "icon_cat_food", "label": "Food", "heic2xAssetName": "clay_cat_food_2x", "heic3xAssetName": "clay_cat_food_3x", "format": "heic" },
+      { "id": "icon_cat_coffee", "label": "Coffee", "heic2xAssetName": "clay_cat_coffee_2x", "heic3xAssetName": "clay_cat_coffee_3x", "format": "heic" },
+      { "id": "icon_cat_groceries", "label": "Groceries", "heic2xAssetName": "clay_cat_groceries_2x", "heic3xAssetName": "clay_cat_groceries_3x", "format": "heic" },
+      { "id": "icon_cat_transport", "label": "Transport", "heic2xAssetName": "clay_cat_transport_2x", "heic3xAssetName": "clay_cat_transport_3x", "format": "heic" },
+      { "id": "icon_cat_fuel", "label": "Fuel", "heic2xAssetName": "clay_cat_fuel_2x", "heic3xAssetName": "clay_cat_fuel_3x", "format": "heic" },
+      { "id": "icon_cat_bills_utilities", "label": "Bills & Utilities", "heic2xAssetName": "clay_cat_bills_utilities_2x", "heic3xAssetName": "clay_cat_bills_utilities_3x", "format": "heic" },
+      { "id": "icon_cat_internet", "label": "Internet", "heic2xAssetName": "clay_cat_internet_2x", "heic3xAssetName": "clay_cat_internet_3x", "format": "heic" },
+      { "id": "icon_cat_entertainment", "label": "Entertainment", "heic2xAssetName": "clay_cat_entertainment_2x", "heic3xAssetName": "clay_cat_entertainment_3x", "format": "heic" },
+      { "id": "icon_cat_shopping", "label": "Shopping", "heic2xAssetName": "clay_cat_shopping_2x", "heic3xAssetName": "clay_cat_shopping_3x", "format": "heic" },
+      { "id": "icon_cat_health", "label": "Health", "heic2xAssetName": "clay_cat_health_2x", "heic3xAssetName": "clay_cat_health_3x", "format": "heic" },
+      { "id": "icon_cat_education", "label": "Education", "heic2xAssetName": "clay_cat_education_2x", "heic3xAssetName": "clay_cat_education_3x", "format": "heic" },
+      { "id": "icon_cat_travel", "label": "Travel", "heic2xAssetName": "clay_cat_travel_2x", "heic3xAssetName": "clay_cat_travel_3x", "format": "heic" },
+      { "id": "icon_cat_gift", "label": "Gift", "heic2xAssetName": "clay_cat_gift_2x", "heic3xAssetName": "clay_cat_gift_3x", "format": "heic" },
+      { "id": "icon_cat_investment", "label": "Investment", "heic2xAssetName": "clay_cat_investment_2x", "heic3xAssetName": "clay_cat_investment_3x", "format": "heic" },
+      { "id": "icon_cat_salary", "label": "Salary", "heic2xAssetName": "clay_cat_salary_2x", "heic3xAssetName": "clay_cat_salary_3x", "format": "heic" },
+      { "id": "icon_cat_fees", "label": "Fees", "heic2xAssetName": "clay_cat_fees_2x", "heic3xAssetName": "clay_cat_fees_3x", "format": "heic" }
+    ],
+    "gamificationBadges": [
+      { "id": "icon_badge_streak_flame", "label": "Streak Flame", "heic2xAssetName": "clay_badge_streak_flame_2x", "heic3xAssetName": "clay_badge_streak_flame_3x", "format": "heic" },
+      { "id": "icon_badge_trophy_gold", "label": "Trophy Gold", "heic2xAssetName": "clay_badge_trophy_gold_2x", "heic3xAssetName": "clay_badge_trophy_gold_3x", "format": "heic" },
+      { "id": "icon_badge_receipt_scanner", "label": "Receipt Scanner Badge", "heic2xAssetName": "clay_badge_receipt_scanner_2x", "heic3xAssetName": "clay_badge_receipt_scanner_3x", "format": "heic" },
+      { "id": "icon_badge_split_bill_handshake", "label": "Split-Bill Handshake", "heic2xAssetName": "clay_badge_split_bill_handshake_2x", "heic3xAssetName": "clay_badge_split_bill_handshake_3x", "format": "heic" }
+    ]
+  }
+}
