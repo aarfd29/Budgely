@@ -43,7 +43,13 @@ jobs:
 
       - name: Install XcodeGen and generate Budgely.xcodeproj
         run: |
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            echo "Downloading prebuilt XcodeGen release..."
+            curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip" -o /tmp/xcodegen.zip
+            unzip -q /tmp/xcodegen.zip -d /tmp
+            /tmp/xcodegen/bin/xcodegen --version
+            export PATH="/tmp/xcodegen/bin:${PATH}"
+          fi
           ./scripts/generate-xcodeproj.sh
 
       - name: Verify Info.plist and entitlements preserved

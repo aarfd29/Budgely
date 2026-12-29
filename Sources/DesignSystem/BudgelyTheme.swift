@@ -180,56 +180,60 @@ public struct BudgelyColors: Sendable {
         Color(budgelyHex: BudgelyTheme.palette(for: mode).semanticTransfer)
     }
 
+    private static func mode(for colorScheme: ColorScheme) -> BudgelyColorSchemeMode {
+        colorScheme == .dark ? BudgelyColorSchemeMode.dark : BudgelyColorSchemeMode.light
+    }
+
     public static func surfaceCanvas(for colorScheme: ColorScheme) -> Color {
-        surfaceCanvas(for: colorScheme == .dark ? .dark : .light)
+        surfaceCanvas(for: mode(for: colorScheme))
     }
 
     public static func surfaceCard(for colorScheme: ColorScheme) -> Color {
-        surfaceCard(for: colorScheme == .dark ? .dark : .light)
+        surfaceCard(for: mode(for: colorScheme))
     }
 
     public static func surfaceElevated(for colorScheme: ColorScheme) -> Color {
-        surfaceElevated(for: colorScheme == .dark ? .dark : .light)
+        surfaceElevated(for: mode(for: colorScheme))
     }
 
     public static func textPrimary(for colorScheme: ColorScheme) -> Color {
-        textPrimary(for: colorScheme == .dark ? .dark : .light)
+        textPrimary(for: mode(for: colorScheme))
     }
 
     public static func textSecondary(for colorScheme: ColorScheme) -> Color {
-        textSecondary(for: colorScheme == .dark ? .dark : .light)
+        textSecondary(for: mode(for: colorScheme))
     }
 
     public static func borderSubtle(for colorScheme: ColorScheme) -> Color {
-        borderSubtle(for: colorScheme == .dark ? .dark : .light)
+        borderSubtle(for: mode(for: colorScheme))
     }
 
     public static func brandAccent(for colorScheme: ColorScheme) -> Color {
-        brandAccent(for: colorScheme == .dark ? .dark : .light)
+        brandAccent(for: mode(for: colorScheme))
     }
 
     public static func brandAccentOnPrimary(for colorScheme: ColorScheme) -> Color {
-        brandAccentOnPrimary(for: colorScheme == .dark ? .dark : .light)
+        brandAccentOnPrimary(for: mode(for: colorScheme))
     }
 
     public static func brandSecondary(for colorScheme: ColorScheme) -> Color {
-        brandSecondary(for: colorScheme == .dark ? .dark : .light)
+        brandSecondary(for: mode(for: colorScheme))
     }
 
     public static func semanticIncome(for colorScheme: ColorScheme) -> Color {
-        semanticIncome(for: colorScheme == .dark ? .dark : .light)
+        semanticIncome(for: mode(for: colorScheme))
     }
 
     public static func semanticCaution(for colorScheme: ColorScheme) -> Color {
-        semanticCaution(for: colorScheme == .dark ? .dark : .light)
+        semanticCaution(for: mode(for: colorScheme))
     }
 
     public static func semanticExpense(for colorScheme: ColorScheme) -> Color {
-        semanticExpense(for: colorScheme == .dark ? .dark : .light)
+        semanticExpense(for: mode(for: colorScheme))
     }
 
     public static func semanticTransfer(for colorScheme: ColorScheme) -> Color {
-        semanticTransfer(for: colorScheme == .dark ? .dark : .light)
+        semanticTransfer(for: mode(for: colorScheme))
     }
 }
 
