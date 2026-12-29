@@ -13,6 +13,10 @@ let package = Package(
             name: "BudgelyCore",
             targets: ["CoreContracts", "BudgelyLedger", "BudgelyBudgets"]
         ),
+        .library(
+            name: "BudgelySyncKit",
+            targets: ["BudgelySecurity", "BudgelyPersistence", "BudgelySync"]
+        ),
     ],
     targets: [
         .target(
@@ -29,10 +33,30 @@ let package = Package(
             dependencies: ["CoreContracts", "BudgelyLedger"],
             path: "Sources/Domain/Budgets"
         ),
+        .target(
+            name: "BudgelySecurity",
+            dependencies: ["CoreContracts"],
+            path: "Sources/Security"
+        ),
+        .target(
+            name: "BudgelyPersistence",
+            dependencies: ["CoreContracts", "BudgelyLedger"],
+            path: "Sources/Persistence"
+        ),
+        .target(
+            name: "BudgelySync",
+            dependencies: ["CoreContracts", "BudgelyLedger", "BudgelyPersistence", "BudgelySecurity"],
+            path: "Sources/Sync"
+        ),
         .testTarget(
             name: "LedgerTests",
             dependencies: ["CoreContracts", "BudgelyLedger", "BudgelyBudgets"],
             path: "Tests/LedgerTests"
+        ),
+        .testTarget(
+            name: "SyncSecurityTests",
+            dependencies: ["CoreContracts", "BudgelyLedger", "BudgelySecurity", "BudgelyPersistence", "BudgelySync"],
+            path: "Tests/SyncSecurityTests"
         ),
     ]
 )

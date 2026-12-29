@@ -74,11 +74,14 @@ public actor LedgerEngine: LedgerPostingService, LedgerQueryService {
 
     /// Reverses a posted entry using an explicit idempotency key by appending a compensating
     /// entry with opposite debit/credit sides. Original lines remain strictly immutable.
+    ///
+    /// Pass `reversalEntryID` when applying a remote server reversal whose ID must be preserved.
     public func reverse(
         entryID: UUID,
-        idempotencyKey: UUID,
-        occurredAt: Date,
-        memo: String
+        reversalEntryID: UUID? = nil,
+        idempotencyKey: UUID = UUIDv7.generate(),
+        occurredAt: Date = Date(),
+        memo: String = "Reversal"
     ) throws -> PostedJournalEntry {
         if let existingID = idempotencyIndex[idempotencyKey],
            let existingEntry = entriesByID[existingID] {
@@ -86,11 +89,23 @@ public actor LedgerEngine: LedgerPostingService, LedgerQueryService {
                   existingEntry.reversalOfID == entryID else {
                 throw LedgerError.idempotencyConflict(idempotencyKey)
             }
+            if let explicitID = reversalEntryID, existingEntry.id != explicitID {
+                throw LedgerError.idempotencyConflict(idempotencyKey)
+            }
             if let original = entriesByID[entryID],
                existingEntry.userID != original.userID {
                 throw LedgerError.idempotencyConflict(idempotencyKey)
             }
             return existingEntry
+        }
+
+        if let explicitID = reversalEntryID {
+            guard explicitID != entryID else {
+                throw LedgerError.invalidReversal("Reversal entry ID must differ from target entry ID")
+            }
+            guard entriesByID[explicitID] == nil else {
+                throw LedgerError.duplicateEntryID(explicitID)
+            }
         }
 
         guard let original = entriesByID[entryID] else {
@@ -105,9 +120,15 @@ public actor LedgerEngine: LedgerPostingService, LedgerQueryService {
             throw LedgerError.alreadyReversed(entryID)
         }
 
-        var reversalID = UUIDv7.generate(at: occurredAt)
-        while entriesByID[reversalID] != nil {
-            reversalID = UUIDv7.generate(at: occurredAt)
+        let reversalID: UUID
+        if let explicitID = reversalEntryID {
+            reversalID = explicitID
+        } else {
+            var generated = UUIDv7.generate(at: occurredAt)
+            while entriesByID[generated] != nil {
+                generated = UUIDv7.generate(at: occurredAt)
+            }
+            reversalID = generated
         }
 
         let compensatingDraftLines = original.lines.map { line in

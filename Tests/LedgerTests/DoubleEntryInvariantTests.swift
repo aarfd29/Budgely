@@ -537,4 +537,85 @@ final class DoubleEntryInvariantTests: XCTestCase {
             }
         }
     }
+
+    func testExplicitReversalEntryIDPreservationAndValidation() async throws {
+        let engine = LedgerEngine()
+        let cash = makeAccount(name: "Cash", type: .asset, subtype: .cash)
+        let food = makeAccount(name: "Food", type: .expense, subtype: .food)
+        try await engine.registerAccount(cash)
+        try await engine.registerAccount(food)
+
+        let existing = try await engine.post(JournalBuilders.expense(
+            userID: userID,
+            occurredAt: t0,
+            expenseAccountID: food.id,
+            paymentAccountID: cash.id,
+            amount: Money(amountMinor: 10_000, currency: .idr)
+        ))
+        let target = try await engine.post(JournalBuilders.expense(
+            userID: userID,
+            occurredAt: t0.addingTimeInterval(10),
+            expenseAccountID: food.id,
+            paymentAccountID: cash.id,
+            amount: Money(amountMinor: 25_000, currency: .idr)
+        ))
+
+        // Self-ID rejected
+        await assertThrowsLedgerError(.invalidReversal("Reversal entry ID must differ from target entry ID")) {
+            _ = try await engine.reverse(
+                entryID: target.id,
+                reversalEntryID: target.id,
+                idempotencyKey: UUIDv7.generate(),
+                occurredAt: t0.addingTimeInterval(20),
+                memo: "Self reversal ID"
+            )
+        }
+
+        // Duplicate ID of another existing entry rejected
+        await assertThrowsLedgerError(.duplicateEntryID(existing.id)) {
+            _ = try await engine.reverse(
+                entryID: target.id,
+                reversalEntryID: existing.id,
+                idempotencyKey: UUIDv7.generate(),
+                occurredAt: t0.addingTimeInterval(20),
+                memo: "Colliding reversal ID"
+            )
+        }
+
+        // Explicit server reversal ID preserved on posting
+        let serverReversalID = UUIDv7.generate()
+        let reversalKey = UUIDv7.generate()
+        let reversal = try await engine.reverse(
+            entryID: target.id,
+            reversalEntryID: serverReversalID,
+            idempotencyKey: reversalKey,
+            occurredAt: t0.addingTimeInterval(30),
+            memo: "Remote reversal"
+        )
+        XCTAssertEqual(reversal.id, serverReversalID)
+        XCTAssertEqual(reversal.reversalOfID, target.id)
+        let fetched = await engine.entry(id: serverReversalID)
+        XCTAssertEqual(fetched?.id, serverReversalID)
+
+        // Idempotent replay with matching reversalEntryID returns existing reversal
+        let replay = try await engine.reverse(
+            entryID: target.id,
+            reversalEntryID: serverReversalID,
+            idempotencyKey: reversalKey,
+            occurredAt: t0.addingTimeInterval(35),
+            memo: "Replay"
+        )
+        XCTAssertEqual(replay.id, serverReversalID)
+
+        // Idempotent replay with conflicting reversalEntryID throws idempotencyConflict
+        await assertThrowsLedgerError(.idempotencyConflict(reversalKey)) {
+            _ = try await engine.reverse(
+                entryID: target.id,
+                reversalEntryID: UUIDv7.generate(),
+                idempotencyKey: reversalKey,
+                occurredAt: t0.addingTimeInterval(40),
+                memo: "Conflicting replay ID"
+            )
+        }
+    }
 }
