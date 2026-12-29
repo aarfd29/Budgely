@@ -41,10 +41,6 @@ targets:
       - path: Resources/ParserTemplates/indonesia_bank_alert_templates.json
         type: file
         buildPhase: resources
-    info:
-      path: App/BudgelyApp/Info.plist
-    entitlements:
-      path: App/BudgelyApp/BudgelyApp.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.budgely.app
@@ -76,10 +72,6 @@ targets:
         excludes:
           - "Info.plist"
           - "*.entitlements"
-    info:
-      path: App/BudgelyWidgetsExtension/Info.plist
-    entitlements:
-      path: App/BudgelyWidgetsExtension/BudgelyWidgetsExtension.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.budgely.app.widgets
@@ -105,10 +97,6 @@ targets:
         excludes:
           - "Info.plist"
           - "*.entitlements"
-    info:
-      path: App/BudgelyShareExtension/Info.plist
-    entitlements:
-      path: App/BudgelyShareExtension/BudgelyShareExtension.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.budgely.app.share

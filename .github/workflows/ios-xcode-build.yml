@@ -1,0 +1,134 @@
+name: iOS Xcode & Simulator Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator-build:
+    name: Xcode 16 & iOS Simulator Build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Select latest Xcode 16+
+        run: |
+          LATEST_XCODE="$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "${LATEST_XCODE}" ]]; then
+            sudo xcode-select -s "${LATEST_XCODE}/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen and generate Budgely.xcodeproj
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          ./scripts/generate-xcodeproj.sh
+
+      - name: Verify Info.plist and entitlements preserved
+        run: |
+          python3 - <<'PY'
+          import plistlib, sys
+
+          with open("App/BudgelyApp/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          if not info.get("NSFaceIDUsageDescription"):
+              print("error: Missing NSFaceIDUsageDescription in App/BudgelyApp/Info.plist", file=sys.stderr)
+              sys.exit(1)
+
+          with open("App/BudgelyApp/BudgelyApp.entitlements", "rb") as f:
+              ent = plistlib.load(f)
+          groups = ent.get("com.apple.security.application-groups", [])
+          if "group.com.budgely.app" not in groups:
+              print("error: Missing group.com.budgely.app in App/BudgelyApp/BudgelyApp.entitlements", file=sys.stderr)
+              sys.exit(1)
+
+          print("PLIST/ENTITLEMENTS OK: NSFaceIDUsageDescription & group.com.budgely.app preserved")
+          PY
+
+      - name: Run Swift tests on macOS
+        run: swift test --parallel
+
+      - name: Select available iPhone iOS Simulator
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+
+          data = json.loads(
+              subprocess.check_output(
+                  ["xcrun", "simctl", "list", "devices", "available", "-j"],
+                  text=True,
+              )
+          )
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and "iPhone" in device.get("name", ""):
+                      candidates.append((runtime, device["name"], device["udid"]))
+
+          if not candidates:
+              print("error: No available iPhone iOS Simulator found", file=sys.stderr)
+              sys.exit(1)
+
+          def preference(name: str) -> int:
+              if "iPhone 16" in name:
+                  return 0
+              if "iPhone 15" in name:
+                  return 1
+              return 2
+
+          best_pref = min(preference(c[1]) for c in candidates)
+          preferred = [c for c in candidates if preference(c[1]) == best_pref]
+          preferred.sort(key=lambda c: (c[0], c[1]), reverse=True)
+          runtime, name, udid = preferred[0]
+          print(f"Selected simulator: {name} ({runtime}) [{udid}]")
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SIM_UDID={udid}\n")
+              env_file.write(f"SIM_NAME={name}\n")
+          PY
+
+      - name: Build BudgelyApp (unsigned, iOS Simulator)
+        run: |
+          xcodebuild \
+            -project Budgely.xcodeproj \
+            -scheme BudgelyApp \
+            -configuration Debug \
+            -destination "id=${SIM_UDID}" \
+            -derivedDataPath .derivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Smoke test BudgelyApp launch on iOS Simulator
+        run: |
+          xcrun simctl boot "${SIM_UDID}" || true
+          xcrun simctl bootstatus "${SIM_UDID}" -b
+          xcrun simctl install "${SIM_UDID}" .derivedData/Build/Products/Debug-iphonesimulator/BudgelyApp.app
+          LAUNCH_OUT="$(xcrun simctl launch "${SIM_UDID}" com.budgely.app)"
+          echo "${LAUNCH_OUT}"
+          sleep 3
+          if xcrun simctl spawn "${SIM_UDID}" launchctl list | grep -q "com.budgely.app"; then
+            echo "OK: com.budgely.app is alive on ${SIM_NAME} (${SIM_UDID})"
+          else
+            echo "error: com.budgely.app is not running after 3s on ${SIM_NAME} (${SIM_UDID})" >&2
+            exit 1
+          fi
+
+      - name: Shut down iOS Simulator
+        if: always()
+        run: |
+          if [ -n "${SIM_UDID:-}" ]; then
+            xcrun simctl shutdown "${SIM_UDID}" || true
+          fi

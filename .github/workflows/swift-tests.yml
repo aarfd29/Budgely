@@ -74,12 +74,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Validate YAML syntax (project.yml & workflow)
+      - name: Validate YAML syntax (project.yml & workflows)
         run: |
           if python3 -c "import yaml" 2>/dev/null; then
-            python3 -c "import yaml; yaml.safe_load(open('project.yml')); yaml.safe_load(open('.github/workflows/swift-tests.yml')); print('YAML OK (PyYAML)')"
+            python3 -c "import yaml; yaml.safe_load(open('project.yml')); yaml.safe_load(open('.github/workflows/swift-tests.yml')); yaml.safe_load(open('.github/workflows/ios-xcode-build.yml')); print('YAML OK (PyYAML)')"
           else
-            ruby -ryaml -e "YAML.load_file('project.yml'); YAML.load_file('.github/workflows/swift-tests.yml'); puts 'YAML OK (Ruby)'"
+            ruby -ryaml -e "YAML.load_file('project.yml'); YAML.load_file('.github/workflows/swift-tests.yml'); YAML.load_file('.github/workflows/ios-xcode-build.yml'); puts 'YAML OK (Ruby)'"
           fi
 
       - name: Validate App plist and entitlements files
