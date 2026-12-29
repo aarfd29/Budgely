@@ -1,0 +1,353 @@
+#if canImport(SwiftUI)
+import SwiftUI
+import Foundation
+import CoreContracts
+import BudgelyLedger
+import BudgelyBudgets
+import BudgelySecurity
+import BudgelyPersistence
+import BudgelyCaptureAI
+import BudgelyCaptureIntents
+import BudgelyCollaboration
+import BudgelyExports
+import BudgelyWidgets
+import BudgelyWidgetIntents
+import BudgelyDesignSystem
+import BudgelyMotion3D
+import BudgelyFeatures
+import BudgelyAppShell
+
+#if canImport(Combine)
+import Combine
+#endif
+
+/// Composition root wiring Budgely's double-entry ledger, Keychain/Face ID security,
+/// Hybrid 3D viewport lease manager, auto-capture staging queue, collaboration services,
+/// encrypted exports, App Group widgets, and all 6+1 navigation surfaces.
+///
+/// To persist across cold launches on device, attach a SwiftData `ModelContainer` adapter
+/// conforming to `LocalSyncStore` onto `LocalFirstLedgerStore` using the schema defined in
+/// `Sources/Persistence/SwiftDataModels.swift`.
+@MainActor
+public final class BudgelyAppContainer: ObservableObject {
+    @Published public private(set) var cachedAccounts: [AccountDTO] = []
+    @Published public private(set) var cachedEntries: [PostedJournalEntry] = []
+
+    public let userID: UUID
+    public let ledgerEngine: LedgerEngine
+    public let ledgerStore: LocalFirstLedgerStore
+    public let secretStore: any SecretStore
+    public let authProvider: any BiometricAuthProvider
+    public let lockManager: BiometricLockManager
+    public let virtualCardVault: VirtualCardVaultManager
+    public let leaseManager: BudiViewportLeaseManager
+    public let stagingQueueManager: StagingQueueManager
+    public let splitBillManager: SplitBillManager
+    public let appGroupStore: AppGroupContainerStore
+    public let reloadTrigger: any WidgetReloadTrigger
+    public let timelineCoordinator: WidgetTimelineCoordinator
+    public let quickLogHandler: WidgetQuickLogHandler
+    public let shortcutsBridge: AppGroupShortcutsBridge
+
+    public let onboardingViewModel: OnboardingViewModel
+    public let dashboardViewModel: DashboardViewModel
+    public let transactionsViewModel: TransactionsViewModel
+    public let quickAddViewModel: QuickAddViewModel
+    public let analyticsViewModel: AnalyticsViewModel
+    public let budgetsSettingsViewModel: BudgetsSettingsViewModel
+    public let virtualCardVaultViewModel: VirtualCardVaultViewModel
+    public let stagingViewModel: StagingQueueViewModel
+    public let splitBillViewModel: SplitBillCollabViewModel
+    public let exportCenterViewModel: ExportCenterViewModel
+    public let widgetGalleryViewModel: WidgetGalleryViewModel
+    public let router: BudgelyAppRouter
+
+    public init() {
+        let resolvedUserID = Self.loadOrCreateLocalUserID()
+        self.userID = resolvedUserID
+
+        let engine = LedgerEngine()
+        let store = LocalFirstLedgerStore(ledgerEngine: engine)
+        self.ledgerEngine = engine
+        self.ledgerStore = store
+
+        #if canImport(Security)
+        let resolvedSecretStore: any SecretStore = KeychainSecretStore()
+        #else
+        let resolvedSecretStore: any SecretStore = InMemorySecretStore()
+        #endif
+        self.secretStore = resolvedSecretStore
+
+        #if canImport(LocalAuthentication)
+        let resolvedAuth: any BiometricAuthProvider = SystemBiometricAuthProvider()
+        #else
+        let resolvedAuth: any BiometricAuthProvider = FallbackBiometricAuthProvider()
+        #endif
+        self.authProvider = resolvedAuth
+
+        let resolvedLock = BiometricLockManager(
+            authProvider: resolvedAuth,
+            gracePeriod: .immediate,
+            startLocked: false
+        )
+        self.lockManager = resolvedLock
+
+        let resolvedCardVault = VirtualCardVaultManager(
+            secretStore: resolvedSecretStore,
+            authProvider: resolvedAuth
+        )
+        self.virtualCardVault = resolvedCardVault
+
+        let resolvedLease = BudiViewportLeaseManager()
+        self.leaseManager = resolvedLease
+
+        let resolvedStaging = StagingQueueManager()
+        self.stagingQueueManager = resolvedStaging
+
+        let resolvedSplitManager = SplitBillManager()
+        self.splitBillManager = resolvedSplitManager
+
+        let resolvedAppGroup = AppGroupContainerStore()
+        self.appGroupStore = resolvedAppGroup
+
+        #if canImport(WidgetKit)
+        let resolvedReload: any WidgetReloadTrigger = SystemWidgetReloadTrigger()
+        #else
+        let resolvedReload: any WidgetReloadTrigger = NoOpWidgetReloadTrigger()
+        #endif
+        self.reloadTrigger = resolvedReload
+
+        self.timelineCoordinator = WidgetTimelineCoordinator(
+            store: resolvedAppGroup,
+            reloadTrigger: resolvedReload
+        )
+        self.quickLogHandler = WidgetQuickLogHandler(
+            appGroupStore: resolvedAppGroup,
+            reloadTrigger: resolvedReload
+        )
+        self.shortcutsBridge = AppGroupShortcutsBridge()
+
+        let onboardingVM = OnboardingViewModel(
+            userID: resolvedUserID,
+            store: store,
+            lockManager: resolvedLock,
+            initialGateMode: .onboarding,
+            defaultCurrency: .idr
+        )
+        let dashboardVM = DashboardViewModel(baseCurrency: .idr)
+        let transactionsVM = TransactionsViewModel(store: store)
+        let quickAddVM = QuickAddViewModel(
+            userID: resolvedUserID,
+            store: store,
+            currency: .idr,
+            mode: .expense
+        )
+        let analyticsVM = AnalyticsViewModel(currency: .idr, period: .month)
+        let budgetsVM = BudgetsSettingsViewModel(
+            selectedPeriod: .monthly,
+            isBalanceHidden: false,
+            biometricEnabled: true,
+            localeMode: .idID,
+            colorSchemeMode: .light
+        )
+        let cardVaultVM = VirtualCardVaultViewModel(
+            userID: resolvedUserID,
+            vaultManager: resolvedCardVault
+        )
+        let stagingVM = StagingQueueViewModel(
+            userID: resolvedUserID,
+            queueManager: resolvedStaging
+        )
+        let splitBillVM = SplitBillCollabViewModel(
+            userID: resolvedUserID,
+            currency: .idr,
+            manager: resolvedSplitManager
+        )
+        let exportVM = ExportCenterViewModel(
+            userID: resolvedUserID,
+            currency: .idr,
+            localeMode: .idID
+        )
+        let widgetVM = WidgetGalleryViewModel(
+            userID: resolvedUserID,
+            currency: .idr,
+            localeMode: .idID,
+            appGroupStore: resolvedAppGroup,
+            reloadTrigger: resolvedReload,
+            hideAllBalances: false,
+            hideBalancesOnLockScreen: true
+        )
+
+        self.onboardingViewModel = onboardingVM
+        self.dashboardViewModel = dashboardVM
+        self.transactionsViewModel = transactionsVM
+        self.quickAddViewModel = quickAddVM
+        self.analyticsViewModel = analyticsVM
+        self.budgetsSettingsViewModel = budgetsVM
+        self.virtualCardVaultViewModel = cardVaultVM
+        self.stagingViewModel = stagingVM
+        self.splitBillViewModel = splitBillVM
+        self.exportCenterViewModel = exportVM
+        self.widgetGalleryViewModel = widgetVM
+
+        self.router = BudgelyAppRouter(
+            initialRoute: .onboarding,
+            initialTab: .dashboard,
+            lockManager: resolvedLock,
+            virtualCardVault: resolvedCardVault,
+            leaseManager: resolvedLease,
+            virtualCardViewModel: cardVaultVM,
+            onboardingViewModel: onboardingVM
+        )
+    }
+
+    /// Refreshes cached accounts/entries from `LocalFirstLedgerStore`, updates every surface ViewModel,
+    /// and publishes a fresh committed `WidgetSnapshot` to the App Group.
+    public func refreshAllSurfaces() async {
+        let accounts = await ledgerStore.allAccounts()
+        let entries = await ledgerStore.allEntries()
+        cachedAccounts = accounts
+        cachedEntries = entries
+
+        let cardCount = await virtualCardVault.allCards(for: userID).count
+        let analytics = analyticsViewModel
+        analytics.refresh(
+            accounts: accounts,
+            entries: entries,
+            budgetUtilizations: budgetsSettingsViewModel.budgetUtilizations
+        )
+
+        dashboardViewModel.refresh(
+            accounts: accounts,
+            entries: entries,
+            virtualCardCount: cardCount,
+            savingsRate: analytics.healthReport?.savingsRate ?? 0,
+            maxBudgetUsageRatio: budgetsSettingsViewModel.maxBudgetUsageRatio
+        )
+
+        await stagingViewModel.refresh()
+        transactionsViewModel.stagingCount = stagingViewModel.pendingDrafts.count
+        await splitBillViewModel.refresh(accounts: accounts, entries: entries)
+        await virtualCardVaultViewModel.loadCards()
+
+        _ = try? await widgetGalleryViewModel.refreshSnapshot(
+            accounts: accounts,
+            entries: entries,
+            monthlyBudgets: budgetsSettingsViewModel.budgetRows.map(\.rule)
+        )
+    }
+
+    /// Drains pending Apple Shortcuts drafts and interactive WidgetKit quick-logs on foreground activation.
+    public func syncExternalQueuesAndSnapshot() async {
+        let accounts = await ledgerStore.allAccounts()
+        let entries = await ledgerStore.allEntries()
+
+        _ = try? await shortcutsBridge.drainQueuedDrafts(
+            into: stagingQueueManager,
+            existingEntries: entries
+        )
+
+        if !accounts.isEmpty {
+            _ = try? await widgetGalleryViewModel.drainQueuedQuickLogs(
+                accounts: accounts,
+                monthlyBudgets: budgetsSettingsViewModel.budgetRows.map(\.rule),
+                into: ledgerStore
+            )
+        }
+
+        await refreshAllSurfaces()
+    }
+
+    /// Routes `budgely://` deep links from Home Screen / Lock Screen widgets.
+    public func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "budgely" else { return }
+
+        let target = url.absoluteString.lowercased()
+        if target == BudgelyAppGroupConfig.dashboardURLString.lowercased() || url.host?.lowercased() == "dashboard" {
+            if router.route == .mainTabs {
+                router.selectTab(.dashboard)
+            }
+        } else if target == BudgelyAppGroupConfig.quickAddURLString.lowercased() || url.host?.lowercased() == "quick-add" {
+            if router.route == .mainTabs {
+                router.openQuickAdd()
+            }
+        } else if target == BudgelyAppGroupConfig.budgetsURLString.lowercased() || url.host?.lowercased() == "budgets" {
+            if router.route == .mainTabs {
+                router.selectTab(.budgetsSettings)
+            }
+        }
+    }
+
+    private static func loadOrCreateLocalUserID() -> UUID {
+        let key = "budgely.local.active_user_id"
+        if let raw = UserDefaults.standard.string(forKey: key),
+           let existing = UUID(uuidString: raw) {
+            return existing
+        }
+        let generated = UUIDv7.generate()
+        UserDefaults.standard.set(generated.uuidString, forKey: key)
+        return generated
+    }
+}
+
+private struct FallbackBiometricAuthProvider: BiometricAuthProvider, Sendable {
+    func canEvaluateBiometrics() async -> Bool { false }
+    func authenticate(reason: String, allowPasscodeFallback: Bool) async -> BiometricAuthResult {
+        .unavailable("Biometrics unavailable on this platform.")
+    }
+}
+
+private struct NoOpWidgetReloadTrigger: WidgetReloadTrigger, Sendable {
+    func reloadAllBudgelyTimelines() async {}
+    func reloadTimeline(ofKind kind: String) async {}
+}
+
+@main
+public struct BudgelyApp: App {
+    @StateObject private var container = BudgelyAppContainer()
+    @Environment(\.scenePhase) private var scenePhase
+
+    public init() {}
+
+    public var body: some Scene {
+        WindowGroup {
+            BudgelyRootView(
+                router: container.router,
+                onboardingViewModel: container.onboardingViewModel,
+                dashboardViewModel: container.dashboardViewModel,
+                transactionsViewModel: container.transactionsViewModel,
+                quickAddViewModel: container.quickAddViewModel,
+                analyticsViewModel: container.analyticsViewModel,
+                budgetsSettingsViewModel: container.budgetsSettingsViewModel,
+                virtualCardVaultViewModel: container.virtualCardVaultViewModel,
+                stagingViewModel: container.stagingViewModel,
+                splitBillViewModel: container.splitBillViewModel,
+                exportCenterViewModel: container.exportCenterViewModel,
+                widgetGalleryViewModel: container.widgetGalleryViewModel,
+                ledgerStore: container.ledgerStore,
+                leaseManager: container.leaseManager,
+                accountsProvider: { container.cachedAccounts },
+                entriesProvider: { container.cachedEntries },
+                onDataChanged: {
+                    Task {
+                        await container.refreshAllSurfaces()
+                    }
+                }
+            )
+            .task {
+                await container.syncExternalQueuesAndSnapshot()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    Task {
+                        await container.syncExternalQueuesAndSnapshot()
+                    }
+                }
+            }
+            .onOpenURL { url in
+                container.handleDeepLink(url)
+            }
+        }
+    }
+}
+#endif

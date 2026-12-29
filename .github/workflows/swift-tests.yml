@@ -18,7 +18,14 @@ jobs:
       image: swift:6.0
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Parse iOS App & Extension Swift sources
+        run: |
+          swiftc -parse \
+            App/BudgelyApp/BudgelyApp.swift \
+            App/BudgelyWidgetsExtension/BudgelyWidgetBundle.swift \
+            App/BudgelyShareExtension/ShareExtensionViewController.swift
 
       - name: Run Swift tests
         run: swift test --parallel
@@ -43,7 +50,7 @@ jobs:
           --health-retries=5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Ensure PostgreSQL client is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
@@ -58,3 +65,53 @@ jobs:
           psql -h 127.0.0.1 -p 5432 -U postgres -d budgely_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000003_acid_ledger_rpcs.sql
           psql -h 127.0.0.1 -p 5432 -U postgres -d budgely_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000004_virtual_cards.sql
           psql -h 127.0.0.1 -p 5432 -U postgres -d budgely_test -v ON_ERROR_STOP=1 -f supabase/tests/rls_and_acid_rpc_test.sql
+
+  xcode-wrapper-check:
+    name: Xcode Wrapper, Plist & Resource Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate YAML syntax (project.yml & workflow)
+        run: |
+          if python3 -c "import yaml" 2>/dev/null; then
+            python3 -c "import yaml; yaml.safe_load(open('project.yml')); yaml.safe_load(open('.github/workflows/swift-tests.yml')); print('YAML OK (PyYAML)')"
+          else
+            ruby -ryaml -e "YAML.load_file('project.yml'); YAML.load_file('.github/workflows/swift-tests.yml'); puts 'YAML OK (Ruby)'"
+          fi
+
+      - name: Validate App plist and entitlements files
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib, sys
+          files = sorted(
+              list(pathlib.Path("App").rglob("*.plist"))
+              + list(pathlib.Path("App").rglob("*.entitlements"))
+          )
+          if not files:
+              print("No plist/entitlements found under App/", file=sys.stderr)
+              sys.exit(1)
+          for path in files:
+              with path.open("rb") as f:
+                  plistlib.load(f)
+              print(f"PLIST OK: {path}")
+          PY
+
+      - name: Validate JSON files under App/ and Resources/
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          files = sorted(
+              list(pathlib.Path("App").rglob("*.json"))
+              + list(pathlib.Path("Resources").rglob("*.json"))
+          )
+          for path in files:
+              with path.open("r", encoding="utf-8") as f:
+                  json.load(f)
+              print(f"JSON OK: {path}")
+          PY
+
+      - name: Validate generate-xcodeproj.sh syntax
+        run: bash -n scripts/generate-xcodeproj.sh

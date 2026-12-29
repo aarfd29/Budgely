@@ -7,18 +7,12 @@ import WidgetKit
 
 /// Canonical WidgetKit kind identifiers shared across timeline providers and reload triggers.
 public enum BudgelyWidgetKinds: Sendable {
-    public static let smallBalance = "com.budgely.widget.small-balance"
-    public static let mediumWalletsBudget = "com.budgely.widget.medium-wallets-budget"
-    public static let largeSummaryQuickAdd = "com.budgely.widget.large-summary-quick-add"
-    public static let accessoryCircularBudget = "com.budgely.widget.accessory-circular-budget"
-    public static let accessoryRectangularCashflow = "com.budgely.widget.accessory-rectangular-cashflow"
+    public static let homeWidget = "BudgelyHomeWidget"
+    public static let lockScreenWidget = "BudgelyLockScreenWidget"
 
     public static let allKinds: [String] = [
-        smallBalance,
-        mediumWalletsBudget,
-        largeSummaryQuickAdd,
-        accessoryCircularBudget,
-        accessoryRectangularCashflow,
+        homeWidget,
+        lockScreenWidget,
     ]
 }
 
