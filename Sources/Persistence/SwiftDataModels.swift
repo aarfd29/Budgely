@@ -326,6 +326,70 @@ public final class SyncCursorModel {
     }
 }
 
+/// Local SwiftData persistence model for strictly masked virtual card metadata.
+/// Full card numbers (PAN) and CVV/CVC security codes MUST NEVER be stored in SwiftData.
+@Model
+public final class VirtualCardModel {
+    @Attribute(.unique) public var id: UUID
+    public var userID: UUID
+    public var linkedAccountID: UUID
+    public var displayName: String
+    public var issuerName: String
+    public var cardholderName: String
+    public var cardKindRaw: String
+    public var networkRaw: String
+    public var last4: String
+    public var expiryMonth: Int
+    public var expiryYear: Int
+    public var themeStyleRaw: String
+    public var creditLimitMinor: Int64?
+    public var billingCycleDay: Int?
+    public var isFrozen: Bool
+    public var sortOrder: Int
+    public var createdAt: Date
+    public var updatedAt: Date
+
+    public init(
+        id: UUID,
+        userID: UUID,
+        linkedAccountID: UUID,
+        displayName: String,
+        issuerName: String,
+        cardholderName: String = "",
+        cardKindRaw: String,
+        networkRaw: String,
+        last4: String,
+        expiryMonth: Int,
+        expiryYear: Int,
+        themeStyleRaw: String,
+        creditLimitMinor: Int64? = nil,
+        billingCycleDay: Int? = nil,
+        isFrozen: Bool = false,
+        sortOrder: Int = 0,
+        createdAt: Date = Date(),
+        updatedAt: Date = Date()
+    ) {
+        self.id = id
+        self.userID = userID
+        self.linkedAccountID = linkedAccountID
+        self.displayName = displayName
+        self.issuerName = issuerName
+        self.cardholderName = cardholderName
+        self.cardKindRaw = cardKindRaw
+        self.networkRaw = networkRaw
+        self.last4 = last4
+        self.expiryMonth = expiryMonth
+        self.expiryYear = expiryYear
+        self.themeStyleRaw = themeStyleRaw
+        self.creditLimitMinor = creditLimitMinor
+        self.billingCycleDay = billingCycleDay
+        self.isFrozen = isFrozen
+        self.sortOrder = sortOrder
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
 /// Factory configuring Budgely's SwiftData `ModelContainer` with strict iOS file protection.
 public enum BudgelyModelContainerFactory {
     public static func makeSchema() -> Schema {
@@ -338,6 +402,7 @@ public enum BudgelyModelContainerFactory {
             RecurringBillModel.self,
             SyncOutboxModel.self,
             SyncCursorModel.self,
+            VirtualCardModel.self,
         ])
     }
 

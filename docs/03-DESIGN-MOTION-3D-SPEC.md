@@ -13,16 +13,26 @@
 - **Financial Hero Numbers**: `SF Pro Rounded` (`.design(.rounded)`) paired with `.monospacedDigit()` so rolling digits never cause horizontal jitter.
 - **Hierarchy Rule**: Never hardcode fixed pixel font sizes for prose; reserve custom scaling only with `@ScaledMetric`.
 
-### Adaptive Semantic Color Tokens
-| Token Name | Light Mode | Dark Mode | Semantic Usage |
+### Adaptive Semantic Color Tokens (`budgely-production-hybrid`: Hybrid A Light + C Dark)
+
+Locked production palette per [`ADR-0003`](./adr/ADR-0003-design-system-hybrid-a-light-c-dark.md): **Candidate A (Clean Apple HIG Clay)** for Light Mode and **Candidate C (Executive Dark Wealth)** for Dark Mode.
+
+| Token Name | Light Mode (Candidate A) | Dark Mode (Candidate C) | Semantic Usage |
 |---|---|---|---|
 | `surfaceCanvas` | `#F2F2F7` (`systemGroupedBackground`) | `#000000` | Main scroll background |
 | `surfaceCard` | `#FFFFFF` (`secondarySystemGroupedBackground`) | `#1C1C1E` | Wallet cards, summary cards, sheet rows |
-| `brandAccent` | `#007AFF` / custom Indigo `#4F46E5` | `#6366F1` | Primary CTA, Quick Add button, active tab |
+| `surfaceElevated` | `#FFFFFF` | `#2C2C2E` | Elevated sheets, popovers, active pills |
+| `textPrimary` | `#111827` | `#FFFFFF` | Primary labels, balances, headings |
+| `textSecondary` | `#6B7280` | `#9CA3AF` | Metadata, subtitles, captions |
+| `borderSubtle` | `#E5E7EB` | `#2C2C2E` | Hairline card borders and separators |
+| `brandAccent` | `#4F46E5` (Indigo) | `#F59E0B` (Warm Gold) | Primary CTA, Quick Add button, active tab |
+| `brandAccentOnPrimary` | `#FFFFFF` (6.29:1 AA) | `#111827` Obsidian Ink (8.26:1 AAA) | Foreground text/icons on filled `brandAccent` (**never** white on `#F59E0B`!) |
+| `brandSecondary` | `#0284C7` (Sky) | `#6366F1` (Electric Indigo) | Icons, active strokes, chart series, large headings (Dark: 3.81:1 on `#1C1C1E` — non-body only) |
 | `semanticIncome` | `#16A34A` | `#22C55E` | Income, positive cashflow, healthy budget `< 70%` |
 | `semanticCaution` | `#D97706` | `#F59E0B` | Budget warning `70%–90%`, pending staging badge |
 | `semanticExpense` | `#DC2626` | `#EF4444` | Expense, over-budget `> 90%`, destructive actions |
 | `semanticTransfer` | `#0284C7` | `#38BDF8` | Inter-account asset transfers (distinct from expense!) |
+| `mascotFinish` | `mint_emerald_clay` | `obsidian_gold_metallic_clay` | Appearance-matched 3D material finish for Budi |
 
 ### Layout & Touch Ergonomics
 - Corner radii: `20pt` hero cards, `16pt` standard cards, `12pt` input fields/pills, `continuous` corner curve (`.clipShape(.rect(cornerRadius: 20, style: .continuous))`).
@@ -83,7 +93,7 @@
 Budgely uses a **Hybrid 3D** architecture to feel playful, tactile, and distinctly modern without harming battery life, binary size, or 120fps scrolling.
 
 ### Tier A — Interactive 3D Mascot ("Budi")
-Rendered via **RealityKit / SceneKit (`.usdz`)** or **Rive 3D state machine** in focused hero slots (maximum **1 active real-time 3D viewport** visible at a time):
+Rendered via **RealityKit / SceneKit (`.usdz`)** or **Rive 3D state machine** in focused hero slots (maximum **1 active real-time 3D viewport** visible at a time), using appearance-matched PBR clay finishes: **`mint_emerald_clay`** in Light Mode and **`obsidian_gold_metallic_clay`** in Dark Mode.
 
 | State Name | Surface | Trigger / Mood | Fallback (Reduce Motion / Low Power) |
 |---|---|---|---|
@@ -110,3 +120,10 @@ Pre-rendered high-craft 3D clay assets (optimized transparent **HEIC / WebP / As
 | Active real-time 3D views on screen | `≤ 1` | Never embed RealityKit views inside `List` / `LazyVStack` cells |
 | Peak 3D memory footprint | `≤ 60 MB` | Pause render loop on `onDisappear` & `scenePhase != .active` |
 | Low Power Mode / Reduce Motion | Instant static fallback | Check `ProcessInfo.processInfo.isLowPowerModeEnabled` & `@Environment(\.accessibilityReduceMotion)` |
+
+### Tier C — Virtual Card Vault (Apple Wallet–Style 3D Card Stack)
+- **Fan-Out & Selection**: Stacked cards expand smoothly with `matchedGeometryEffect` + damped spring (`response: 0.42, dampingFraction: 0.82`) and `.light` haptic tap.
+- **3D Flip Reveal**: Tapping **"Balik / Detail"** rotates the selected card (`rotation3DEffect` around Y-axis, `perspective: 0.6`); revealing sensitive numbers requires fresh FaceID and displays a live **30-second countdown ring** that auto-flips and masks when expired or backgrounded.
+- **Frozen State**: Desaturated frost overlay (`opacity: 0.55`) with ice-shield badge when `isFrozen == true`.
+- **Reduce Motion Fallback**: Instant crossfade between front and back faces without Y-axis rotation or stack parallax.
+

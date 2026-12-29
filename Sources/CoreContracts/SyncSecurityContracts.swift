@@ -10,6 +10,7 @@ public enum SyncEntityType: String, Sendable, Equatable, Hashable, Codable, Case
     case savingsGoal
     case recurringBill
     case splitGroup
+    case virtualCard
 }
 
 /// Outbox mutation operation dispatched to Supabase ACID RPCs or metadata endpoints.

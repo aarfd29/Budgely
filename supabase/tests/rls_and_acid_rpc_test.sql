@@ -45,7 +45,8 @@ DECLARE
     v_expected_tables TEXT[] := ARRAY[
         'accounts', 'journal_entries', 'journal_lines',
         'budgets', 'savings_goals', 'recurring_bills',
-        'split_groups', 'split_participants', 'sync_outbox_audit'
+        'split_groups', 'split_participants', 'sync_outbox_audit',
+        'virtual_cards'
     ];
 BEGIN
     -- Seed mock auth users
@@ -53,7 +54,7 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
 
     -- =========================================================================
-    -- Assertion 1: All 9 tables have relrowsecurity = true
+    -- Assertion 1: All 10 tables have relrowsecurity = true
     -- =========================================================================
     FOREACH v_tbl IN ARRAY v_expected_tables LOOP
         SELECT COUNT(*) INTO v_count
@@ -67,7 +68,7 @@ BEGIN
             RAISE EXCEPTION 'FAIL [1]: Table public.% does not have RLS enabled', v_tbl;
         END IF;
     END LOOP;
-    RAISE NOTICE 'PASS [1]: All 9 tables have RLS enabled.';
+    RAISE NOTICE 'PASS [1]: All 10 tables have RLS enabled.';
 
     -- =========================================================================
     -- Assertion 2: Zero USING (true) or WITH CHECK (true) policies in public
@@ -670,6 +671,122 @@ BEGIN
 
     RESET ROLE;
     RAISE NOTICE 'PASS [11]: Cross-tenant FK ownership guards and 3-char currency check verified.';
-    RAISE NOTICE 'ALL 11 SUPABASE RLS & ACID RPC ASSERTIONS PASSED.';
+
+    -- =========================================================================
+    -- Assertion 12: Virtual Card Vault RLS, ownership trigger, constraints & no PAN/CVV
+    -- =========================================================================
+    -- 12a. Verify ZERO PAN/CVV/CVC columns exist in public.virtual_cards
+    SELECT COUNT(*) INTO v_count
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'virtual_cards'
+      AND lower(column_name) IN ('pan', 'cvv', 'cvc', 'full_number', 'card_number');
+
+    IF v_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL [12a]: Forbidden sensitive column detected on public.virtual_cards';
+    END IF;
+
+    -- 12b. User A inserts a virtual card and freezes it
+    PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+    SET LOCAL ROLE authenticated;
+
+    INSERT INTO public.virtual_cards (
+        id, user_id, linked_account_id, display_name, issuer_name, cardholder_name,
+        card_kind, network, last4, expiry_month, expiry_year, theme_style,
+        credit_limit_minor, billing_cycle_day, is_frozen, sort_order
+    ) VALUES (
+        'c0000000-0000-7000-8000-000000000001', v_user_a, v_a_bca,
+        'BCA Everyday', 'BCA', 'Alice', 'debit', 'gpn', '4242', 8, 2029,
+        'oceanBlue', NULL, NULL, false, 0
+    );
+
+    UPDATE public.virtual_cards
+    SET is_frozen = true
+    WHERE id = 'c0000000-0000-7000-8000-000000000001';
+
+    -- 12c. Constraint rejections for invalid last4, expiry_month, credit_limit_minor, billing_cycle_day
+    v_failed := false;
+    BEGIN
+        INSERT INTO public.virtual_cards (
+            id, user_id, linked_account_id, display_name, issuer_name,
+            card_kind, network, last4, expiry_month, expiry_year, theme_style
+        ) VALUES (
+            gen_random_uuid(), v_user_a, v_a_bca, 'Bad Last4', 'BCA',
+            'debit', 'gpn', '12AB', 8, 2029, 'oceanBlue'
+        );
+    EXCEPTION WHEN check_violation THEN
+        v_failed := true;
+    END;
+    IF NOT v_failed THEN RAISE EXCEPTION 'FAIL [12c]: Invalid last4 12AB was allowed'; END IF;
+
+    v_failed := false;
+    BEGIN
+        INSERT INTO public.virtual_cards (
+            id, user_id, linked_account_id, display_name, issuer_name,
+            card_kind, network, last4, expiry_month, expiry_year, theme_style
+        ) VALUES (
+            gen_random_uuid(), v_user_a, v_a_bca, 'Bad Month', 'BCA',
+            'debit', 'gpn', '1234', 13, 2029, 'oceanBlue'
+        );
+    EXCEPTION WHEN check_violation THEN
+        v_failed := true;
+    END;
+    IF NOT v_failed THEN RAISE EXCEPTION 'FAIL [12c]: Invalid expiry_month 13 was allowed'; END IF;
+
+    v_failed := false;
+    BEGIN
+        INSERT INTO public.virtual_cards (
+            id, user_id, linked_account_id, display_name, issuer_name,
+            card_kind, network, last4, expiry_month, expiry_year, theme_style, credit_limit_minor
+        ) VALUES (
+            gen_random_uuid(), v_user_a, v_a_usd_visa, 'Bad Limit', 'Visa',
+            'credit', 'visa', '5678', 8, 2029, 'obsidianGold', 0
+        );
+    EXCEPTION WHEN check_violation THEN
+        v_failed := true;
+    END;
+    IF NOT v_failed THEN RAISE EXCEPTION 'FAIL [12c]: Non-positive credit_limit_minor 0 was allowed'; END IF;
+
+    v_failed := false;
+    BEGIN
+        INSERT INTO public.virtual_cards (
+            id, user_id, linked_account_id, display_name, issuer_name,
+            card_kind, network, last4, expiry_month, expiry_year, theme_style, billing_cycle_day
+        ) VALUES (
+            gen_random_uuid(), v_user_a, v_a_usd_visa, 'Bad Billing Day', 'Visa',
+            'credit', 'visa', '5678', 8, 2029, 'obsidianGold', 32
+        );
+    EXCEPTION WHEN check_violation THEN
+        v_failed := true;
+    END;
+    IF NOT v_failed THEN RAISE EXCEPTION 'FAIL [12c]: Invalid billing_cycle_day 32 was allowed'; END IF;
+
+    -- 12d. User B sees 0 rows of User A virtual_cards & cannot link to User A account
+    RESET ROLE;
+    PERFORM set_config('request.jwt.claim.sub', v_user_b::text, true);
+    SET LOCAL ROLE authenticated;
+
+    SELECT COUNT(*) INTO v_count FROM public.virtual_cards WHERE user_id = v_user_a;
+    IF v_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL [12d]: User B saw % of User A virtual_cards', v_count;
+    END IF;
+
+    v_failed := false;
+    BEGIN
+        INSERT INTO public.virtual_cards (
+            id, user_id, linked_account_id, display_name, issuer_name,
+            card_kind, network, last4, expiry_month, expiry_year, theme_style
+        ) VALUES (
+            gen_random_uuid(), v_user_b, v_a_bca, 'Hijacked Card', 'BCA',
+            'debit', 'gpn', '9999', 8, 2029, 'midnightIndigo'
+        );
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE '%OWNERSHIP_MISMATCH%' THEN v_failed := true; END IF;
+    END;
+    IF NOT v_failed THEN RAISE EXCEPTION 'FAIL [12d]: User B linked virtual_card to User A account'; END IF;
+
+    RESET ROLE;
+    RAISE NOTICE 'PASS [12]: Virtual Card Vault RLS, ownership trigger, constraints, and no-PAN/CVV verified.';
+    RAISE NOTICE 'ALL 12 SUPABASE RLS & ACID RPC ASSERTIONS PASSED.';
 END;
 $$;

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1299" height="932" viewBox="0 0 1299 932" font-family="SF Pro Rounded, Inter, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="vcGoldChip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="vcCardMandiriA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="vcCardMandiriB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="vcCardMandiriC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="65%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="vcBgB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#0C2A45"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="vcBcaGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="vcGopayGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="vcFlazzGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="vcShadow" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <g id="Canvas_Background">
+    <rect width="1299" height="932" fill="#E5E7EB"/>
+    <text x="30" y="34" font-size="16" font-weight="700" fill="#111827">BUDGELY — Virtual Card Vault (Kartu Virtual) · 3 UI Candidates (3 × 393×852 · Zero PAN/CVV in Cloud)</text>
+  </g>
+
+  <!-- ARTBOARD 1: CANDIDATE A — CLEAN APPLE HIG CLAY -->
+  <g id="Candidate_A_Virtual_Cards" transform="translate(30, 50)" filter="url(#vcShadow)">
+    <rect width="393" height="852" rx="40" fill="#F2F2F7"/>
+    <g id="A_StatusBar">
+      <text x="28" y="28" font-size="13" font-weight="600" fill="#111827">09:41</text>
+      <rect x="142" y="12" width="108" height="24" rx="12" fill="#111827"/>
+    </g>
+    <g id="A_Header">
+      <text x="20" y="72" font-size="12" font-weight="600" fill="#4F46E5">&lt; Dashboard</text>
+      <text x="20" y="102" font-size="26" font-weight="700" fill="#111827">Kartu Virtual</text>
+      <rect x="287" y="78" width="86" height="30" rx="15" fill="#4F46E5"/>
+      <text x="330" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">+ Tambah</text>
+    </g>
+
+    <g id="A_Active_Hero_Card">
+      <rect x="20" y="124" width="353" height="196" rx="24" fill="url(#vcCardMandiriA)"/>
+      <circle cx="348" cy="296" r="76" fill="#FFFFFF" opacity="0.08"/>
+      <text x="40" y="154" font-size="12" fill="#E0E7FF">Credit • Mandiri</text>
+      <text x="40" y="176" font-size="17" font-weight="700" fill="#FFFFFF">Mandiri Visa Credit</text>
+      <rect x="302" y="144" width="51" height="24" rx="6" fill="#FFFFFF" opacity="0.22"/>
+      <text x="327.5" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">VISA</text>
+      <rect x="40" y="206" width="36" height="24" rx="5" fill="url(#vcGoldChip)" stroke="#FEF3C7" stroke-width="1"/>
+      <text x="88" y="224" font-size="16" font-weight="700" fill="#FFFFFF" letter-spacing="1.5">•••• •••• •••• 9104</text>
+      <text x="40" y="268" font-size="12" fill="#E0E7FF">Terpakai (Ledger)</text>
+      <text x="40" y="290" font-size="15" font-weight="700" fill="#FFFFFF">Rp 2.400.000</text>
+      <text x="353" y="268" text-anchor="end" font-size="12" fill="#E0E7FF">EXP</text>
+      <text x="353" y="290" text-anchor="end" font-size="14" font-weight="700" fill="#FFFFFF">08/29</text>
+    </g>
+
+    <g id="A_Credit_Limit_Bar">
+      <rect x="20" y="336" width="353" height="80" rx="18" fill="#FFFFFF"/>
+      <text x="36" y="362" font-size="12" font-weight="700" fill="#111827">Utilisasi Limit Kredit</text>
+      <text x="357" y="362" text-anchor="end" font-size="12" font-weight="700" fill="#16A34A">24% • Aman</text>
+      <rect x="36" y="376" width="321" height="10" rx="5" fill="#E5E7EB"/>
+      <rect x="36" y="376" width="77" height="10" rx="5" fill="#16A34A"/>
+      <text x="36" y="404" font-size="12" fill="#6B7280">Rp 2.400.000 / Limit Rp 10.000.000</text>
+    </g>
+
+    <g id="A_Card_Actions">
+      <rect x="20" y="432" width="170" height="44" rx="14" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <text x="105" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Balik / 3D Flip</text>
+      <rect x="203" y="432" width="170" height="44" rx="14" fill="#4F46E5"/>
+      <text x="288" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Reveal Face ID (30d)</text>
+      <rect x="20" y="486" width="170" height="44" rx="14" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <text x="105" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">Salin Nomor / VA</text>
+      <rect x="203" y="486" width="170" height="44" rx="14" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <text x="288" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">Bekukan Kartu</text>
+    </g>
+
+    <g id="A_Apple_Wallet_Stack">
+      <text x="20" y="556" font-size="12" font-weight="600" fill="#6B7280">Tumpukan Kartu (Keychain Vault · Zero CVV Cloud)</text>
+      <rect x="20" y="570" width="353" height="72" rx="18" fill="url(#vcBcaGrad)"/>
+      <text x="36" y="596" font-size="13" font-weight="700" fill="#FFFFFF">BCA Debit •••• 4821</text>
+      <text x="357" y="596" text-anchor="end" font-size="12" font-weight="800" fill="#E0F2FE">GPN</text>
+      <rect x="20" y="616" width="353" height="72" rx="18" fill="url(#vcGopayGrad)" stroke="#FFFFFF" stroke-opacity="0.3"/>
+      <text x="36" y="642" font-size="13" font-weight="700" fill="#FFFFFF">GoPay Virtual •••• 3318</text>
+      <text x="357" y="642" text-anchor="end" font-size="12" font-weight="800" fill="#DCFCE7">QRIS</text>
+      <rect x="20" y="662" width="353" height="76" rx="18" fill="url(#vcFlazzGrad)" stroke="#FFFFFF" stroke-opacity="0.3"/>
+      <text x="36" y="692" font-size="13" font-weight="700" fill="#FFFFFF">Flazz e-Money •••• 7742</text>
+      <text x="357" y="692" text-anchor="end" font-size="12" font-weight="800" fill="#FEF3C7">PREPAID</text>
+    </g>
+
+    <g id="A_TabBar">
+      <rect x="0" y="772" width="393" height="80" fill="#FFFFFF" opacity="0.96"/>
+      <line x1="0" y1="772" x2="393" y2="772" stroke="#E5E7EB"/>
+      <text x="40" y="818" text-anchor="middle" font-size="12" font-weight="700" fill="#4F46E5">Home</text>
+      <text x="116" y="818" text-anchor="middle" font-size="12" fill="#6B7280">Mutasi</text>
+      <circle cx="196.5" cy="776" r="28" fill="#4F46E5" stroke="#F2F2F7" stroke-width="5"/>
+      <path d="M196.5 766 v20 M186.5 776 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+      <text x="276" y="818" text-anchor="middle" font-size="12" fill="#6B7280">Analitik</text>
+      <text x="352" y="818" text-anchor="middle" font-size="12" fill="#6B7280">Budget</text>
+    </g>
+  </g>
+
+  <!-- ARTBOARD 2: CANDIDATE B — VIBRANT BENTO GLASS -->
+  <g id="Candidate_B_Virtual_Cards" transform="translate(453, 50)" filter="url(#vcShadow)">
+    <rect width="393" height="852" rx="40" fill="url(#vcBgB)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+    <text x="28" y="28" font-size="13" font-weight="600" fill="#F8FAFC">09:41</text>
+    <rect x="142" y="12" width="108" height="24" rx="12" fill="#020617"/>
+    <g id="B_Header">
+      <text x="20" y="72" font-size="12" font-weight="600" fill="#67E8F9">&lt; Dashboard</text>
+      <text x="20" y="102" font-size="26" font-weight="700" fill="#FFFFFF">Kartu Virtual</text>
+      <rect x="287" y="78" width="86" height="30" rx="15" fill="#06B6D4"/>
+      <text x="330" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#082F49">+ Tambah</text>
+    </g>
+
+    <g id="B_Active_Hero_Card">
+      <rect x="20" y="124" width="353" height="196" rx="24" fill="url(#vcCardMandiriB)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>
+      <circle cx="348" cy="296" r="76" fill="#FFFFFF" opacity="0.14"/>
+      <text x="40" y="154" font-size="12" fill="#ECFEFF">Credit • Mandiri</text>
+      <text x="40" y="176" font-size="17" font-weight="700" fill="#FFFFFF">Mandiri Visa Credit</text>
+      <rect x="302" y="144" width="51" height="24" rx="6" fill="#FFFFFF" opacity="0.26"/>
+      <text x="327.5" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">VISA</text>
+      <rect x="40" y="206" width="36" height="24" rx="5" fill="url(#vcGoldChip)"/>
+      <text x="88" y="224" font-size="16" font-weight="700" fill="#FFFFFF" letter-spacing="1.5">•••• •••• •••• 9104</text>
+      <text x="40" y="268" font-size="12" fill="#ECFEFF">Terpakai (Ledger)</text>
+      <text x="40" y="290" font-size="15" font-weight="800" fill="#FFFFFF">Rp 2.400.000</text>
+      <text x="353" y="268" text-anchor="end" font-size="12" fill="#ECFEFF">EXP</text>
+      <text x="353" y="290" text-anchor="end" font-size="14" font-weight="700" fill="#FFFFFF">08/29</text>
+    </g>
+
+    <g id="B_Credit_Limit_Bar">
+      <rect x="20" y="336" width="353" height="80" rx="20" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.22"/>
+      <text x="36" y="362" font-size="12" font-weight="700" fill="#FFFFFF">Utilisasi Limit Kredit</text>
+      <text x="357" y="362" text-anchor="end" font-size="12" font-weight="700" fill="#34D399">24% • Aman</text>
+      <rect x="36" y="376" width="321" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.2"/>
+      <rect x="36" y="376" width="77" height="10" rx="5" fill="#10B981"/>
+      <text x="36" y="404" font-size="12" fill="#CBD5E1">Rp 2.400.000 / Limit Rp 10.000.000</text>
+    </g>
+
+    <g id="B_Card_Actions">
+      <rect x="20" y="432" width="170" height="44" rx="14" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="105" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Balik / 3D Flip</text>
+      <rect x="203" y="432" width="170" height="44" rx="14" fill="url(#vcCardMandiriB)"/>
+      <text x="288" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Reveal Face ID (30d)</text>
+      <rect x="20" y="486" width="170" height="44" rx="14" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="105" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">Salin Nomor / VA</text>
+      <rect x="203" y="486" width="170" height="44" rx="14" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="288" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">Bekukan Kartu</text>
+    </g>
+
+    <g id="B_Apple_Wallet_Stack">
+      <text x="20" y="556" font-size="12" font-weight="600" fill="#CBD5E1">Tumpukan Kartu (Keychain Vault · Zero CVV Cloud)</text>
+      <rect x="20" y="570" width="353" height="72" rx="18" fill="url(#vcBcaGrad)" stroke="#FFFFFF" stroke-opacity="0.28"/>
+      <text x="36" y="596" font-size="13" font-weight="700" fill="#FFFFFF">BCA Debit •••• 4821</text>
+      <text x="357" y="596" text-anchor="end" font-size="12" font-weight="800" fill="#E0F2FE">GPN</text>
+      <rect x="20" y="616" width="353" height="72" rx="18" fill="url(#vcGopayGrad)" stroke="#FFFFFF" stroke-opacity="0.32"/>
+      <text x="36" y="642" font-size="13" font-weight="700" fill="#FFFFFF">GoPay Virtual •••• 3318</text>
+      <text x="357" y="642" text-anchor="end" font-size="12" font-weight="800" fill="#DCFCE7">QRIS</text>
+      <rect x="20" y="662" width="353" height="76" rx="18" fill="url(#vcFlazzGrad)" stroke="#FFFFFF" stroke-opacity="0.32"/>
+      <text x="36" y="692" font-size="13" font-weight="700" fill="#FFFFFF">Flazz e-Money •••• 7742</text>
+      <text x="357" y="692" text-anchor="end" font-size="12" font-weight="800" fill="#FEF3C7">PREPAID</text>
+    </g>
+
+    <g id="B_TabBar">
+      <rect x="16" y="766" width="361" height="68" rx="34" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="58" y="805" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Home</text>
+      <text x="122" y="805" text-anchor="middle" font-size="12" fill="#CBD5E1">Mutasi</text>
+      <circle cx="196.5" cy="774" r="28" fill="url(#vcCardMandiriB)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>
+      <path d="M196.5 764 v20 M186.5 774 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+      <text x="272" y="805" text-anchor="middle" font-size="12" fill="#CBD5E1">Analitik</text>
+      <text x="336" y="805" text-anchor="middle" font-size="12" fill="#CBD5E1">Budget</text>
+    </g>
+  </g>
+
+  <!-- ARTBOARD 3: CANDIDATE C — EXECUTIVE DARK WEALTH -->
+  <g id="Candidate_C_Virtual_Cards" transform="translate(876, 50)" filter="url(#vcShadow)">
+    <rect width="393" height="852" rx="40" fill="#000000" stroke="#2C2C2E" stroke-width="1.5"/>
+    <text x="28" y="28" font-size="13" font-weight="600" fill="#F9FAFB">09:41</text>
+    <rect x="142" y="12" width="108" height="24" rx="12" fill="#18181B"/>
+    <g id="C_Header">
+      <text x="20" y="72" font-size="12" font-weight="600" fill="#F59E0B">&lt; Dashboard</text>
+      <text x="20" y="102" font-size="26" font-weight="700" fill="#FFFFFF">Kartu Virtual</text>
+      <rect x="287" y="78" width="86" height="30" rx="15" fill="#1C1C1E" stroke="#F59E0B" stroke-opacity="0.7"/>
+      <text x="330" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#FDE68A">+ Tambah</text>
+    </g>
+
+    <g id="C_Active_Hero_Card">
+      <rect x="20" y="124" width="353" height="196" rx="24" fill="url(#vcCardMandiriC)" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.3"/>
+      <circle cx="348" cy="296" r="76" fill="#F59E0B" opacity="0.09"/>
+      <text x="40" y="154" font-size="12" fill="#FDE68A">Credit • Mandiri Priority</text>
+      <text x="40" y="176" font-size="17" font-weight="700" fill="#FFFFFF">Mandiri Visa Credit</text>
+      <rect x="302" y="144" width="51" height="24" rx="6" fill="#F59E0B" opacity="0.22"/>
+      <text x="327.5" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#FDE68A">VISA</text>
+      <rect x="40" y="206" width="36" height="24" rx="5" fill="url(#vcGoldChip)" stroke="#FEF3C7" stroke-width="1"/>
+      <text x="88" y="224" font-size="16" font-weight="700" fill="#FFFFFF" letter-spacing="1.5">•••• •••• •••• 9104</text>
+      <text x="40" y="268" font-size="12" fill="#9CA3AF">Terpakai (Ledger)</text>
+      <text x="40" y="290" font-size="15" font-weight="700" fill="#FFFFFF">Rp 2.400.000</text>
+      <text x="353" y="268" text-anchor="end" font-size="12" fill="#9CA3AF">EXP</text>
+      <text x="353" y="290" text-anchor="end" font-size="14" font-weight="700" fill="#FDE68A">08/29</text>
+    </g>
+
+    <g id="C_Credit_Limit_Bar">
+      <rect x="20" y="336" width="353" height="80" rx="18" fill="#1C1C1E" stroke="#2C2C2E"/>
+      <text x="36" y="362" font-size="12" font-weight="700" fill="#FFFFFF">Utilisasi Limit Kredit</text>
+      <text x="357" y="362" text-anchor="end" font-size="12" font-weight="700" fill="#22C55E">24% • Optimal</text>
+      <rect x="36" y="376" width="321" height="10" rx="5" fill="#2C2C2E"/>
+      <rect x="36" y="376" width="77" height="10" rx="5" fill="#22C55E"/>
+      <text x="36" y="404" font-size="12" fill="#9CA3AF">Rp 2.400.000 / Limit Rp 10.000.000</text>
+    </g>
+
+    <g id="C_Card_Actions">
+      <rect x="20" y="432" width="170" height="44" rx="14" fill="#1C1C1E" stroke="#2C2C2E"/>
+      <text x="105" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Balik / 3D Flip</text>
+      <rect x="203" y="432" width="170" height="44" rx="14" fill="#6366F1" stroke="#F59E0B" stroke-opacity="0.6"/>
+      <text x="288" y="459" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Reveal Face ID (30d)</text>
+      <rect x="20" y="486" width="170" height="44" rx="14" fill="#1C1C1E" stroke="#2C2C2E"/>
+      <text x="105" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">Salin Nomor / VA</text>
+      <rect x="203" y="486" width="170" height="44" rx="14" fill="#1C1C1E" stroke="#2C2C2E"/>
+      <text x="288" y="513" text-anchor="middle" font-size="12" font-weight="600" fill="#FDE68A">Bekukan Kartu</text>
+    </g>
+
+    <g id="C_Apple_Wallet_Stack">
+      <text x="20" y="556" font-size="12" font-weight="600" fill="#9CA3AF">Tumpukan Kartu (Keychain Vault · Zero CVV Cloud)</text>
+      <rect x="20" y="570" width="353" height="72" rx="18" fill="#1C1C1E" stroke="#38BDF8" stroke-opacity="0.45"/>
+      <text x="36" y="596" font-size="13" font-weight="700" fill="#FFFFFF">BCA Debit •••• 4821</text>
+      <text x="357" y="596" text-anchor="end" font-size="12" font-weight="800" fill="#38BDF8">GPN</text>
+      <rect x="20" y="616" width="353" height="72" rx="18" fill="#18181B" stroke="#22C55E" stroke-opacity="0.45"/>
+      <text x="36" y="642" font-size="13" font-weight="700" fill="#FFFFFF">GoPay Virtual •••• 3318</text>
+      <text x="357" y="642" text-anchor="end" font-size="12" font-weight="800" fill="#22C55E">QRIS</text>
+      <rect x="20" y="662" width="353" height="76" rx="18" fill="#1C1C1E" stroke="#F59E0B" stroke-opacity="0.55"/>
+      <text x="36" y="692" font-size="13" font-weight="700" fill="#FDE68A">Flazz e-Money •••• 7742</text>
+      <text x="357" y="692" text-anchor="end" font-size="12" font-weight="800" fill="#F59E0B">PREPAID</text>
+    </g>
+
+    <g id="C_TabBar">
+      <rect x="0" y="772" width="393" height="80" fill="#111113"/>
+      <line x1="0" y1="772" x2="393" y2="772" stroke="#2C2C2E"/>
+      <text x="40" y="818" text-anchor="middle" font-size="12" font-weight="700" fill="#F59E0B">Home</text>
+      <text x="116" y="818" text-anchor="middle" font-size="12" fill="#9CA3AF">Mutasi</text>
+      <circle cx="196.5" cy="776" r="28" fill="#6366F1" stroke="#F59E0B" stroke-width="2"/>
+      <path d="M196.5 766 v20 M186.5 776 h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+      <text x="276" y="818" text-anchor="middle" font-size="12" fill="#9CA3AF">Analitik</text>
+      <text x="352" y="818" text-anchor="middle" font-size="12" fill="#9CA3AF">Budget</text>
+    </g>
+  </g>
+</svg>

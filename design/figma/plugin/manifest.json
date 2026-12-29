@@ -1,0 +1,10 @@
+{
+  "name": "Budgely — 3 UI Candidates Generator (iOS 18)",
+  "id": "budgely-ui-candidates-generator",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

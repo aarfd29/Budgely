@@ -223,3 +223,15 @@ sequenceDiagram
 4. **No Hardcoded Secrets**: Only the public Supabase project URL and publishable/anon key (protected by RLS) are injected via build `.xcconfig`. `service_role` keys and private keys MUST NEVER appear in the iOS app bundle or repository.
 5. **Safe Logging**: Use `OSLog` with explicit `privacy: .private` for account names, balances, amounts, memos, and OCR text.
 6. **File Protection**: Enable `NSFileProtectionComplete` on SwiftData store, receipt attachments, and temporary export files.
+
+---
+
+## 7. Virtual Card Vault Security Model
+
+To protect payment cards while keeping balances unified with the double-entry ledger:
+
+1. **Zero PAN & Zero CVV in Cloud / SwiftData**: Table `public.virtual_cards` and SwiftData `VirtualCardModel` store **safe metadata only** (`display_name`, `issuer_name`, `cardholder_name`, `card_kind`, `network`, `last4` strictly 4 digits, `expiry_month`/`expiry_year`, `theme_style`, `linked_account_id`, `credit_limit_minor`, `billing_cycle_day`, `is_frozen`, `sort_order`). No full card number (PAN) and **no CVV/CVC** are ever stored in PostgreSQL or SwiftData.
+2. **Local Keychain Vault Only**: Optional sensitive details (`fullNumberDigits`, `virtualAccountNumber`, `privateNote`) are saved exclusively inside `SecretStore` / iOS Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`) keyed by `budgely.card.sensitive.<cardID>`, and wiped immediately when the card is deleted.
+3. **Fresh Biometric Reveal + 30s Auto-Hide**: Every reveal triggers a fresh `LAContext` authentication prompt, creates an ephemeral in-memory `CardRevealSession` expiring strictly after **30 seconds** (failing closed on backward clock skew), and wipes all revealed sessions immediately on `scenePhase != .active` or app lock.
+4. **RLS & Ownership Trigger**: `public.virtual_cards` enables RLS (`auth.uid() = user_id`) plus a `BEFORE INSERT OR UPDATE` trigger ensuring `linked_account_id` belongs to the same `user_id`.
+

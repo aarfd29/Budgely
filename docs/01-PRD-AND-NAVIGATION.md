@@ -22,6 +22,7 @@
 | 4 | **Reports & Analytics** | Cashflow summary (Income vs Expense vs Net); interactive category distribution donut chart; monthly comparison bar chart; financial health score (savings rate, emergency runway, debt-to-income, budget adherence). | `budgely-ios-ui` & `budgely-motion-3d` |
 | 5 | **Collaboration & Utilities** | Split Bill (equal, exact, percentage, itemized with tax/service charge); Utang-Piutang (receivables & payables) linked directly to ledger settlement; multi-currency with FX snapshot; export to CSV (RFC-4180), PDF report, and password-encrypted JSON backup. | `budgely-collab-widgets` |
 | 6 | **Quick Widgets** | Home Screen widgets (Small, Medium, Large), Lock Screen accessories (`accessoryCircular`, `accessoryRectangular`), and iOS 17+/18+ Interactive AppIntent Quick-Add buttons powered by App Groups. | `budgely-collab-widgets` |
+| 7 | **Virtual Card Vault** | Apple Wallet–style 3D card stack for debit, credit, e-wallet, virtual, and e-money cards linked to double-entry ledger accounts. Safe metadata (`last4`, bank, network, expiry, credit limit, billing cycle, freeze status) syncs via RLS; optional full card/VA number lives exclusively in iOS Keychain with fresh FaceID reveal & 30-second auto-hide (CVV/CVC never synced to cloud). | `budgely-sync-security` & `budgely-ios-ui` |
 
 ---
 
