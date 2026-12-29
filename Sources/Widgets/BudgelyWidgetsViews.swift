@@ -25,6 +25,10 @@ public struct BudgelyWidgetEntry: TimelineEntry, Sendable {
     }
 }
 
+private struct SendableCompletionBox<Value>: @unchecked Sendable {
+    let call: (Value) -> Void
+}
+
 public struct BudgelyWidgetTimelineProvider: TimelineProvider {
     private let store: AppGroupContainerStore
 
@@ -41,20 +45,24 @@ public struct BudgelyWidgetTimelineProvider: TimelineProvider {
             completion(BudgelyWidgetEntry(date: Date(), snapshot: Self.fallbackSnapshot))
             return
         }
+        let store = self.store
+        let box = SendableCompletionBox(call: completion)
         Task {
             let loaded = (try? await store.loadWidgetSnapshot()) ?? Self.fallbackSnapshot
-            completion(BudgelyWidgetEntry(date: Date(), snapshot: loaded))
+            box.call(BudgelyWidgetEntry(date: Date(), snapshot: loaded))
         }
     }
 
     public func getTimeline(in context: Context, completion: @escaping (Timeline<BudgelyWidgetEntry>) -> Void) {
+        let store = self.store
+        let box = SendableCompletionBox(call: completion)
         Task {
             let loaded = (try? await store.loadWidgetSnapshot()) ?? Self.fallbackSnapshot
             let now = Date()
             let nextRefresh = Calendar.current.date(byAdding: .hour, value: 1, to: now)
                 ?? now.addingTimeInterval(3_600)
             let entry = BudgelyWidgetEntry(date: now, snapshot: loaded)
-            completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
+            box.call(Timeline(entries: [entry], policy: .after(nextRefresh)))
         }
     }
 
