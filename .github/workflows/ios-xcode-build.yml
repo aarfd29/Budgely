@@ -6,6 +6,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub-hosted macOS runner label"
+        required: false
+        default: "macos-15-intel"
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
 
 permissions:
   contents: read
@@ -13,7 +24,7 @@ permissions:
 jobs:
   ios-simulator-build:
     name: Xcode 16 & iOS Simulator Build
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -21,10 +32,12 @@ jobs:
 
       - name: Select latest Xcode 16+
         run: |
+          echo "Host arch: $(uname -m)"
           LATEST_XCODE="$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
           if [[ -n "${LATEST_XCODE}" ]]; then
             sudo xcode-select -s "${LATEST_XCODE}/Contents/Developer"
           fi
+          xcode-select -p
           xcodebuild -version
           swift --version
 
