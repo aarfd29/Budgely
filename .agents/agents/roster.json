@@ -1,0 +1,204 @@
+{
+  "version": "1.0.0",
+  "project": "Budgely",
+  "defaultModel": "inherit",
+  "agents": [
+    {
+      "name": "budgely-architect",
+      "role": "Principal iOS Systems Architect",
+      "promptPath": ".claude/agents/budgely-architect.md",
+      "enableWriteTools": true,
+      "wave": 0,
+      "ownedPaths": [
+        "Package.swift",
+        "docs/adr/",
+        "docs/05-AGENT-ORCHESTRATION.md",
+        "Sources/CoreContracts/"
+      ],
+      "requiredSkills": [],
+      "referenceDocs": [
+        "AGENTS.md",
+        "docs/01-PRD-AND-NAVIGATION.md",
+        "docs/02-DOUBLE-ENTRY-AND-SYNC.md",
+        "docs/05-AGENT-ORCHESTRATION.md"
+      ],
+      "canRunInParallelWith": []
+    },
+    {
+      "name": "budgely-ledger-engineer",
+      "role": "Staff Financial Ledger Engineer",
+      "promptPath": ".claude/agents/budgely-ledger-engineer.md",
+      "enableWriteTools": true,
+      "wave": 1,
+      "ownedPaths": [
+        "Sources/Ledger/",
+        "Sources/Domain/Money/",
+        "Sources/Domain/Budgets/",
+        "Tests/LedgerTests/"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-double-entry/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/02-DOUBLE-ENTRY-AND-SYNC.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-sync-security"
+      ]
+    },
+    {
+      "name": "budgely-sync-security",
+      "role": "Staff Sync, Persistence & Mobile Security Engineer",
+      "promptPath": ".claude/agents/budgely-sync-security.md",
+      "enableWriteTools": true,
+      "wave": 1,
+      "ownedPaths": [
+        "Sources/Persistence/",
+        "Sources/Sync/",
+        "Sources/Security/",
+        "supabase/migrations/",
+        "supabase/policies/",
+        "supabase/functions/",
+        "Tests/SyncSecurityTests/"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-sync-security/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/02-DOUBLE-ENTRY-AND-SYNC.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-ledger-engineer"
+      ]
+    },
+    {
+      "name": "budgely-ios-ui",
+      "role": "Principal iOS UI/UX Engineer",
+      "promptPath": ".claude/agents/budgely-ios-ui.md",
+      "enableWriteTools": true,
+      "wave": 2,
+      "ownedPaths": [
+        "Sources/Features/Onboarding/",
+        "Sources/Features/Dashboard/",
+        "Sources/Features/Transactions/",
+        "Sources/Features/QuickAdd/",
+        "Sources/Features/Analytics/",
+        "Sources/Features/BudgetsSettings/",
+        "Sources/DesignSystem/",
+        "Sources/AppShell/",
+        "Resources/Localizable.xcstrings"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-ios-hig-ui/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/01-PRD-AND-NAVIGATION.md",
+        "docs/03-DESIGN-MOTION-3D-SPEC.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-motion-3d",
+        "budgely-capture-ai",
+        "budgely-collab-widgets"
+      ]
+    },
+    {
+      "name": "budgely-motion-3d",
+      "role": "Staff Motion, Data Visualization & Hybrid 3D Engineer",
+      "promptPath": ".claude/agents/budgely-motion-3d.md",
+      "enableWriteTools": true,
+      "wave": 2,
+      "ownedPaths": [
+        "Sources/Motion3D/",
+        "Sources/Charts/",
+        "Sources/Components/NumberTicker/",
+        "Sources/Components/ProgressBars/",
+        "Sources/Components/Gamification/",
+        "Resources/Assets3D/"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-motion-3d/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/03-DESIGN-MOTION-3D-SPEC.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-ios-ui",
+        "budgely-capture-ai",
+        "budgely-collab-widgets"
+      ]
+    },
+    {
+      "name": "budgely-capture-ai",
+      "role": "Staff Intelligent Capture & Parsing Engineer",
+      "promptPath": ".claude/agents/budgely-capture-ai.md",
+      "enableWriteTools": true,
+      "wave": 2,
+      "ownedPaths": [
+        "Sources/CaptureAI/",
+        "Sources/ShareExtension/",
+        "Sources/AppIntents/Capture/",
+        "Resources/ParserTemplates/",
+        "Tests/CaptureAITests/"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-auto-capture/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/04-AUTO-CAPTURE-COLLAB-WIDGETS.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-ios-ui",
+        "budgely-motion-3d",
+        "budgely-collab-widgets"
+      ]
+    },
+    {
+      "name": "budgely-collab-widgets",
+      "role": "Staff Collaboration, Export & WidgetKit Engineer",
+      "promptPath": ".claude/agents/budgely-collab-widgets.md",
+      "enableWriteTools": true,
+      "wave": 2,
+      "ownedPaths": [
+        "Sources/Collaboration/",
+        "Sources/Exports/",
+        "Sources/Widgets/",
+        "Sources/AppIntents/Widgets/",
+        "Tests/CollabWidgetsTests/"
+      ],
+      "requiredSkills": [
+        ".agents/skills/budgely-widgets-collab/SKILL.md"
+      ],
+      "referenceDocs": [
+        "docs/04-AUTO-CAPTURE-COLLAB-WIDGETS.md"
+      ],
+      "canRunInParallelWith": [
+        "budgely-ios-ui",
+        "budgely-motion-3d",
+        "budgely-capture-ai"
+      ]
+    },
+    {
+      "name": "budgely-qa-auditor",
+      "role": "Independent Read-Only QA, Security & Financial Integrity Auditor",
+      "promptPath": ".claude/agents/budgely-qa-auditor.md",
+      "enableWriteTools": false,
+      "wave": 3,
+      "ownedPaths": [],
+      "requiredSkills": [
+        ".agents/skills/budgely-double-entry/SKILL.md",
+        ".agents/skills/budgely-ios-hig-ui/SKILL.md",
+        ".agents/skills/budgely-motion-3d/SKILL.md",
+        ".agents/skills/budgely-sync-security/SKILL.md",
+        ".agents/skills/budgely-auto-capture/SKILL.md",
+        ".agents/skills/budgely-widgets-collab/SKILL.md"
+      ],
+      "referenceDocs": [
+        "AGENTS.md",
+        "docs/02-DOUBLE-ENTRY-AND-SYNC.md",
+        "docs/03-DESIGN-MOTION-3D-SPEC.md",
+        "docs/05-AGENT-ORCHESTRATION.md"
+      ],
+      "canRunInParallelWith": []
+    }
+  ]
+}
