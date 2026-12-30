@@ -21,6 +21,7 @@ public struct VirtualCardVaultView: View {
     public let linkedAccounts: [AccountDTO]
     public let entries: [PostedJournalEntry]
     public let locale: BudgelyLocaleMode
+    public let dataRevision: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
@@ -42,12 +43,14 @@ public struct VirtualCardVaultView: View {
         viewModel: VirtualCardVaultViewModel,
         linkedAccounts: [AccountDTO] = [],
         entries: [PostedJournalEntry] = [],
-        locale: BudgelyLocaleMode = .idID
+        locale: BudgelyLocaleMode = .idID,
+        dataRevision: Int = 0
     ) {
         self.viewModel = viewModel
         self.linkedAccounts = linkedAccounts
         self.entries = entries
         self.locale = locale
+        self.dataRevision = dataRevision
     }
 
     private var mode: BudgelyColorSchemeMode {
@@ -67,7 +70,7 @@ public struct VirtualCardVaultView: View {
     }
 
     public var body: some View {
-        let _ = refreshRevision
+        let _ = (refreshRevision, dataRevision)
         NavigationStack {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {

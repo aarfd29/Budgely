@@ -17,12 +17,14 @@ public struct QuickAddSheetView: View {
     public let locale: BudgelyLocaleMode
     public let onCommitted: (PostedJournalEntry) -> Void
     public let onDismiss: () -> Void
+    public let dataRevision: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var noteText: String = ""
     @State private var feeText: String = ""
     @State private var captureInputText: String = ""
     @State private var showAccountDetails: Bool = false
+    @State private var selectedDetent: PresentationDetent = .large
     @State private var refreshRevision: Int = 0
 
     public init(
@@ -30,13 +32,15 @@ public struct QuickAddSheetView: View {
         accounts: [AccountDTO],
         locale: BudgelyLocaleMode = .idID,
         onCommitted: @escaping (PostedJournalEntry) -> Void,
-        onDismiss: @escaping () -> Void
+        onDismiss: @escaping () -> Void,
+        dataRevision: Int = 0
     ) {
         self.viewModel = viewModel
         self.accounts = accounts
         self.locale = locale
         self.onCommitted = onCommitted
         self.onDismiss = onDismiss
+        self.dataRevision = dataRevision
     }
 
     private var isDark: Bool {
@@ -80,7 +84,7 @@ public struct QuickAddSheetView: View {
     }
 
     public var body: some View {
-        let _ = refreshRevision
+        let _ = (refreshRevision, dataRevision)
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: CGFloat(BudgelySpacing.md)) {
@@ -138,7 +142,7 @@ public struct QuickAddSheetView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .onAppear {
             noteText = viewModel.note

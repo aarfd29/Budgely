@@ -32,6 +32,7 @@ import Combine
 public final class BudgelyAppContainer: ObservableObject {
     @Published public private(set) var cachedAccounts: [AccountDTO] = []
     @Published public private(set) var cachedEntries: [PostedJournalEntry] = []
+    @Published public private(set) var dataRevision: Int = 0
 
     public let userID: UUID
     public let ledgerEngine: LedgerEngine
@@ -203,19 +204,7 @@ public final class BudgelyAppContainer: ObservableObject {
         #if DEBUG
         if let screen = Self.previewScreenArgument() {
             router.setRoute(.mainTabs)
-            switch screen {
-            case "analytics":
-                router.selectTab(.analytics)
-            case "cards":
-                router.selectTab(.dashboard)
-                router.openVirtualCardVault()
-            case "quickadd":
-                router.selectTab(.dashboard)
-                quickAddVM.setAmountMinor(125_000)
-                router.openQuickAdd()
-            default:
-                router.selectTab(.dashboard)
-            }
+            router.selectTab(screen == "analytics" ? .analytics : .dashboard)
         }
         #endif
     }
@@ -289,8 +278,20 @@ public final class BudgelyAppContainer: ObservableObject {
             if let d = try? JournalBuilders.income(userID: userID, occurredAt: date, memo: "Gaji Bulanan", incomeAccountID: salary.id, destinationAccountID: bca.id, amount: Money(amountMinor: inc, currency: .idr)) {
                 _ = try? await ledgerStore.post(d)
             }
-            if let d = try? JournalBuilders.expense(userID: userID, occurredAt: date, memo: "Pengeluaran Bulanan", expenseAccountID: bills.id, paymentAccountID: bca.id, amount: Money(amountMinor: exp, currency: .idr)) {
-                _ = try? await ledgerStore.post(d)
+            let foodPart = (exp * 35) / 100
+            let shoppingPart = (exp * 25) / 100
+            let billsPart = (exp * 25) / 100
+            let transportPart = exp - foodPart - shoppingPart - billsPart
+            let splits: [(String, UUID, Int64)] = [
+                ("Makan & Resto", food.id, foodPart),
+                ("Belanja Bulanan", shopping.id, shoppingPart),
+                ("Tagihan Rutin", bills.id, billsPart),
+                ("Transportasi", transport.id, transportPart),
+            ]
+            for (memo, acctID, part) in splits where part > 0 {
+                if let d = try? JournalBuilders.expense(userID: userID, occurredAt: date, memo: memo, expenseAccountID: acctID, paymentAccountID: bca.id, amount: Money(amountMinor: part, currency: .idr)) {
+                    _ = try? await ledgerStore.post(d)
+                }
             }
         }
 
@@ -351,6 +352,33 @@ public final class BudgelyAppContainer: ObservableObject {
             virtualCardVaultViewModel.selectCard(lastCardID)
         }
     }
+
+    public func applyPreviewPresentationAndSignalReady() async {
+        guard let screen = Self.previewScreenArgument() else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+
+        if screen == "cards" {
+            let cards = await virtualCardVault.allCards(for: userID)
+            if let blu = cards.first(where: { $0.last4 == "4821" }) {
+                virtualCardVaultViewModel.selectCard(blu.id)
+            }
+            router.openVirtualCardVault()
+            dataRevision &+= 1
+        } else if screen == "quickadd" {
+            quickAddViewModel.mode = .expense
+            quickAddViewModel.setAmountMinor(125_000)
+            quickAddViewModel.sourceAccountID = cachedAccounts.first(where: { $0.subtype == .bank })?.id
+            quickAddViewModel.categoryAccountID = cachedAccounts.first(where: { $0.subtype == .food })?.id
+            router.openQuickAdd()
+            dataRevision &+= 1
+        }
+
+        try? await Task.sleep(for: .milliseconds(1200))
+        let readyURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("budgely-preview-ready.txt")
+        let marker = "READY:\(screen):rev=\(dataRevision):acct=\(cachedAccounts.count):entries=\(cachedEntries.count)\n"
+        try? marker.write(to: readyURL, atomically: true, encoding: .utf8)
+    }
     #endif
 
     /// Refreshes cached accounts/entries from `LocalFirstLedgerStore`, updates every surface ViewModel,
@@ -358,8 +386,6 @@ public final class BudgelyAppContainer: ObservableObject {
     public func refreshAllSurfaces() async {
         let accounts = await ledgerStore.allAccounts()
         let entries = await ledgerStore.allEntries()
-        cachedAccounts = accounts
-        cachedEntries = entries
 
         let cardCount = await virtualCardVault.allCards(for: userID).count
         let analytics = analyticsViewModel
@@ -387,6 +413,10 @@ public final class BudgelyAppContainer: ObservableObject {
             entries: entries,
             monthlyBudgets: budgetsSettingsViewModel.budgetRows.map(\.rule)
         )
+
+        cachedAccounts = accounts
+        cachedEntries = entries
+        dataRevision &+= 1
     }
 
     /// Drains pending Apple Shortcuts drafts and interactive WidgetKit quick-logs on foreground activation.
@@ -484,13 +514,17 @@ public struct BudgelyApp: App {
                     Task {
                         await container.refreshAllSurfaces()
                     }
-                }
+                },
+                dataRevision: container.dataRevision
             )
             .task {
                 #if DEBUG
                 await container.seedPreviewDataIfNeeded()
                 #endif
                 await container.syncExternalQueuesAndSnapshot()
+                #if DEBUG
+                await container.applyPreviewPresentationAndSignalReady()
+                #endif
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {

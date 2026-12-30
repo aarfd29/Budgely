@@ -27,11 +27,18 @@ public struct BudgelyRootView: View {
     public let accountsProvider: () -> [AccountDTO]
     public let entriesProvider: () -> [PostedJournalEntry]
     public let onDataChanged: () -> Void
+    public let dataRevision: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var quickAddPressed: Bool = false
     @State private var refreshRevision: Int = 0
+
+    private enum ActiveRootSheet: Int, Identifiable {
+        case quickAdd = 1
+        case virtualCardVault = 2
+        var id: Int { rawValue }
+    }
 
     public init(
         router: BudgelyAppRouter,
@@ -50,7 +57,8 @@ public struct BudgelyRootView: View {
         leaseManager: BudiViewportLeaseManager,
         accountsProvider: @escaping () -> [AccountDTO],
         entriesProvider: @escaping () -> [PostedJournalEntry],
-        onDataChanged: @escaping () -> Void = {}
+        onDataChanged: @escaping () -> Void = {},
+        dataRevision: Int = 0
     ) {
         self.router = router
         self.onboardingViewModel = onboardingViewModel
@@ -69,6 +77,7 @@ public struct BudgelyRootView: View {
         self.accountsProvider = accountsProvider
         self.entriesProvider = entriesProvider
         self.onDataChanged = onDataChanged
+        self.dataRevision = dataRevision
     }
 
     private var colors: BudgelyColors {
@@ -79,8 +88,38 @@ public struct BudgelyRootView: View {
         budgetsSettingsViewModel.localeMode
     }
 
+    private var activeSheetBinding: Binding<ActiveRootSheet?> {
+        Binding(
+            get: {
+                if router.isQuickAddPresented {
+                    return .quickAdd
+                }
+                if router.isVirtualCardVaultPresented {
+                    return .virtualCardVault
+                }
+                return nil
+            },
+            set: { sheet in
+                switch sheet {
+                case .quickAdd:
+                    router.openQuickAdd()
+                case .virtualCardVault:
+                    router.openVirtualCardVault()
+                case nil:
+                    if router.isQuickAddPresented {
+                        router.dismissQuickAdd()
+                    }
+                    if router.isVirtualCardVaultPresented {
+                        router.dismissVirtualCardVault()
+                    }
+                }
+                refreshRevision += 1
+            }
+        )
+    }
+
     public var body: some View {
-        let _ = refreshRevision
+        let _ = (refreshRevision, dataRevision)
         Group {
             switch router.route {
             case .onboarding, .biometricLock:
@@ -149,7 +188,8 @@ public struct BudgelyRootView: View {
                         onOpenMore: {
                             router.selectTab(.budgetsSettings)
                             refreshRevision += 1
-                        }
+                        },
+                        dataRevision: dataRevision
                     )
                 case .transactions:
                     TransactionsView(
@@ -172,7 +212,8 @@ public struct BudgelyRootView: View {
                         accounts: accountsProvider(),
                         entries: entriesProvider(),
                         locale: locale,
-                        isBalanceHidden: dashboardViewModel.isBalanceHidden
+                        isBalanceHidden: dashboardViewModel.isBalanceHidden,
+                        dataRevision: dataRevision
                     )
                 case .budgetsSettings:
                     BudgetsSettingsView(
@@ -199,53 +240,33 @@ public struct BudgelyRootView: View {
 
             customTabBar
         }
-        .sheet(
-            isPresented: Binding(
-                get: { router.isQuickAddPresented },
-                set: { presented in
-                    if presented {
-                        router.openQuickAdd()
-                    } else {
+        .sheet(item: activeSheetBinding) { sheet in
+            switch sheet {
+            case .quickAdd:
+                QuickAddSheetView(
+                    viewModel: quickAddViewModel,
+                    accounts: accountsProvider(),
+                    locale: locale,
+                    onCommitted: { _ in
                         router.dismissQuickAdd()
-                    }
-                    refreshRevision += 1
-                }
-            )
-        ) {
-            QuickAddSheetView(
-                viewModel: quickAddViewModel,
-                accounts: accountsProvider(),
-                locale: locale,
-                onCommitted: { _ in
-                    router.dismissQuickAdd()
-                    onDataChanged()
-                    refreshRevision += 1
-                },
-                onDismiss: {
-                    router.dismissQuickAdd()
-                    refreshRevision += 1
-                }
-            )
-        }
-        .sheet(
-            isPresented: Binding(
-                get: { router.isVirtualCardVaultPresented },
-                set: { presented in
-                    if presented {
-                        router.openVirtualCardVault()
-                    } else {
-                        router.dismissVirtualCardVault()
-                    }
-                    refreshRevision += 1
-                }
-            )
-        ) {
-            VirtualCardVaultView(
-                viewModel: virtualCardVaultViewModel,
-                linkedAccounts: accountsProvider(),
-                entries: entriesProvider(),
-                locale: locale
-            )
+                        onDataChanged()
+                        refreshRevision += 1
+                    },
+                    onDismiss: {
+                        router.dismissQuickAdd()
+                        refreshRevision += 1
+                    },
+                    dataRevision: dataRevision
+                )
+            case .virtualCardVault:
+                VirtualCardVaultView(
+                    viewModel: virtualCardVaultViewModel,
+                    linkedAccounts: accountsProvider(),
+                    entries: entriesProvider(),
+                    locale: locale,
+                    dataRevision: dataRevision
+                )
+            }
         }
     }
 

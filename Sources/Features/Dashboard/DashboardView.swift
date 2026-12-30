@@ -22,6 +22,7 @@ public struct DashboardView: View {
     public let onSeeAllTransactions: () -> Void
     public let onOpenQuickTransfer: (() -> Void)?
     public let onOpenMore: (() -> Void)?
+    public let dataRevision: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var refreshRevision: Int = 0
@@ -34,7 +35,8 @@ public struct DashboardView: View {
         onOpenVirtualCardVault: @escaping () -> Void,
         onSeeAllTransactions: @escaping () -> Void,
         onOpenQuickTransfer: (() -> Void)? = nil,
-        onOpenMore: (() -> Void)? = nil
+        onOpenMore: (() -> Void)? = nil,
+        dataRevision: Int = 0
     ) {
         self.viewModel = viewModel
         self.leaseManager = leaseManager
@@ -44,6 +46,7 @@ public struct DashboardView: View {
         self.onSeeAllTransactions = onSeeAllTransactions
         self.onOpenQuickTransfer = onOpenQuickTransfer
         self.onOpenMore = onOpenMore
+        self.dataRevision = dataRevision
     }
 
     private var mode: BudgelyColorSchemeMode {
@@ -59,7 +62,7 @@ public struct DashboardView: View {
     }
 
     public var body: some View {
-        let _ = refreshRevision
+        let _ = (refreshRevision, dataRevision)
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: CGFloat(BudgelySpacing.lg)) {
@@ -232,8 +235,8 @@ public struct DashboardView: View {
 
             Text(
                 locale == .idID
-                    ? "Double-entry ledger • Aman & real-time"
-                    : "Double-entry ledger • Live & audited"
+                    ? "Double-entry • Real-time"
+                    : "Double-entry • Live"
             )
             .font(BudgelyTypography.caption)
             .foregroundStyle(isDark ? Color.white.opacity(0.62) : colors.textSecondary)

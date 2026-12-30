@@ -18,6 +18,7 @@ public struct AnalyticsView: View {
     public let entries: [PostedJournalEntry]
     public let locale: BudgelyLocaleMode
     public let isBalanceHidden: Bool
+    public let dataRevision: Int
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedSliceID: UUID?
@@ -29,7 +30,8 @@ public struct AnalyticsView: View {
         accounts: [AccountDTO],
         entries: [PostedJournalEntry],
         locale: BudgelyLocaleMode = .idID,
-        isBalanceHidden: Bool = false
+        isBalanceHidden: Bool = false,
+        dataRevision: Int = 0
     ) {
         self.viewModel = viewModel
         self.leaseManager = leaseManager
@@ -37,6 +39,7 @@ public struct AnalyticsView: View {
         self.entries = entries
         self.locale = locale
         self.isBalanceHidden = isBalanceHidden
+        self.dataRevision = dataRevision
     }
 
     private var mode: BudgelyColorSchemeMode {
@@ -52,7 +55,7 @@ public struct AnalyticsView: View {
     }
 
     public var body: some View {
-        let _ = refreshRevision
+        let _ = (refreshRevision, dataRevision)
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: CGFloat(BudgelySpacing.lg)) {

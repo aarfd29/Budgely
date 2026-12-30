@@ -135,15 +135,45 @@ jobs:
           xcrun simctl boot "${SIM_UDID}" || true
           xcrun simctl bootstatus "${SIM_UDID}" -b
           xcrun simctl install "${SIM_UDID}" .derivedData/Build/Products/Debug-iphonesimulator/BudgelyApp.app
+          APP_DATA="$(xcrun simctl get_app_container "${SIM_UDID}" com.budgely.app data)"
+          READY_FILE="${APP_DATA}/tmp/budgely-preview-ready.txt"
           mkdir -p simulator-screenshots
           for mode in light dark; do
             xcrun simctl ui "${SIM_UDID}" appearance "${mode}"
             for screen in dashboard analytics cards quickadd; do
+              rm -f "${READY_FILE}"
               xcrun simctl terminate "${SIM_UDID}" com.budgely.app || true
               LAUNCH_OUT="$(xcrun simctl launch "${SIM_UDID}" com.budgely.app --ui-preview-screen "${screen}")"
               echo "[${mode}/${screen}] ${LAUNCH_OUT}"
-              sleep 4
-              xcrun simctl io "${SIM_UDID}" screenshot "simulator-screenshots/${mode}-${screen}.png"
+              READY_OK=0
+              for _ in $(seq 1 45); do
+                if [ -f "${READY_FILE}" ]; then
+                  echo "[${mode}/${screen}] $(cat "${READY_FILE}")"
+                  READY_OK=1
+                  break
+                fi
+                sleep 1
+              done
+              if [ "${READY_OK}" -ne 1 ]; then
+                echo "error: timed out waiting for ${READY_FILE} (${mode}/${screen})" >&2
+                exit 1
+              fi
+              sleep 2
+              OUT="simulator-screenshots/${mode}-${screen}.png"
+              xcrun simctl io "${SIM_UDID}" screenshot "${OUT}"
+              BYTES="$(stat -f%z "${OUT}")"
+              echo "[${mode}/${screen}] screenshot size: ${BYTES} bytes"
+              if [ "${BYTES}" -lt 100000 ]; then
+                echo "[${mode}/${screen}] screenshot too small (<100000 bytes), retrying after 4s..."
+                sleep 4
+                xcrun simctl io "${SIM_UDID}" screenshot "${OUT}"
+                BYTES="$(stat -f%z "${OUT}")"
+                echo "[${mode}/${screen}] retry screenshot size: ${BYTES} bytes"
+                if [ "${BYTES}" -lt 100000 ]; then
+                  echo "error: screenshot ${OUT} remained too small (${BYTES} bytes)" >&2
+                  exit 1
+                fi
+              fi
             done
           done
           if xcrun simctl spawn "${SIM_UDID}" launchctl list | grep -q "com.budgely.app"; then
