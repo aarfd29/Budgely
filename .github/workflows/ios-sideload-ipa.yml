@@ -114,10 +114,20 @@ jobs:
             BIN_INFO="$(file "${BIN}")"
             echo "[${ipa}] ${BIN_INFO}"
             echo "${BIN_INFO}" | grep -q "arm64"
-            ICON_NAME="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "${PLIST}")"
+            ICON_NAME="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "${PLIST}" 2>/dev/null || /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "${PLIST}" 2>/dev/null || true)"
             echo "[${ipa}] CFBundleIconName=${ICON_NAME}"
             test "${ICON_NAME}" = "AppIcon"
             test -s "${ASSETS}"
+            if [[ "${ipa}" == *"FreeAppleID"* ]]; then
+              if [ -d "${VERIFY_DIR}/Payload/BudgelyApp.app/PlugIns" ]; then
+                echo "error: FreeAppleID IPA must not contain PlugIns/" >&2
+                exit 1
+              fi
+              echo "[${ipa}] Verified PlugIns/ removed"
+            else
+              test -d "${VERIFY_DIR}/Payload/BudgelyApp.app/PlugIns"
+              echo "[${ipa}] Verified PlugIns/ retained"
+            fi
             ls -lh "${ipa}"
             rm -rf "${VERIFY_DIR}"
           done
