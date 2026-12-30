@@ -188,3 +188,13 @@ public protocol VirtualCardVaultService: Sendable {
     func hideRevealedPayload(forCardID: UUID) async
     func hideAllRevealed() async
 }
+
+/// Durable persistence boundary for strictly masked `VirtualCardMetadataDTO` records.
+///
+/// Full card numbers (PAN) and CVV/CVC security codes MUST NEVER pass through this backend;
+/// sensitive card payloads remain isolated exclusively inside Keychain (`SecretStore`).
+public protocol VirtualCardPersistenceBackend: Sendable {
+    func loadAllCards() async throws -> [VirtualCardMetadataDTO]
+    func upsertCard(_ card: VirtualCardMetadataDTO) async throws
+    func deleteCard(id: UUID) async throws
+}

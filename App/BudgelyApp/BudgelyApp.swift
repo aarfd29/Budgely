@@ -20,21 +20,34 @@ import BudgelyAppShell
 #if canImport(Combine)
 import Combine
 #endif
+#if canImport(SwiftData)
+import SwiftData
+#endif
+#if canImport(OSLog)
+import OSLog
+#endif
 
-/// Composition root wiring Budgely's double-entry ledger, Keychain/Face ID security,
-/// Hybrid 3D viewport lease manager, auto-capture staging queue, collaboration services,
-/// encrypted exports, App Group widgets, and all 6+1 navigation surfaces.
-///
-/// To persist across cold launches on device, attach a SwiftData `ModelContainer` adapter
-/// conforming to `LocalSyncStore` onto `LocalFirstLedgerStore` using the schema defined in
-/// `Sources/Persistence/SwiftDataModels.swift`.
+/// Composition root wiring Budgely's double-entry ledger, durable SwiftData disk store
+/// (`NSFileProtectionComplete`), Keychain/Face ID security, Hybrid 3D viewport lease manager,
+/// auto-capture staging queue, collaboration services, encrypted exports, App Group widgets,
+/// and all 6+1 navigation surfaces.
 @MainActor
 public final class BudgelyAppContainer: ObservableObject {
     @Published public private(set) var cachedAccounts: [AccountDTO] = []
     @Published public private(set) var cachedEntries: [PostedJournalEntry] = []
     @Published public private(set) var dataRevision: Int = 0
+    @Published public private(set) var persistenceErrorMessage: String?
+
+    private static let onboardingDoneKey = "budgely.local.has_completed_onboarding"
+    #if canImport(OSLog)
+    private static let logger = Logger(subsystem: "com.budgely.app", category: "Persistence")
+    #endif
 
     public let userID: UUID
+    #if canImport(SwiftData)
+    public let modelContainer: ModelContainer?
+    #endif
+    public let isPreviewLaunch: Bool
     public let ledgerEngine: LedgerEngine
     public let ledgerStore: LocalFirstLedgerStore
     public let secretStore: any SecretStore
@@ -67,8 +80,39 @@ public final class BudgelyAppContainer: ObservableObject {
         let resolvedUserID = Self.loadOrCreateLocalUserID()
         self.userID = resolvedUserID
 
+        #if DEBUG
+        let previewLaunch = Self.previewScreenArgument() != nil
+        #else
+        let previewLaunch = false
+        #endif
+        self.isPreviewLaunch = previewLaunch
+
+        var ledgerBackend: (any LedgerPersistenceBackend)?
+        var cardBackend: (any VirtualCardPersistenceBackend)?
+        var initialPersistenceError: String?
+        #if canImport(SwiftData)
+        do {
+            let container = try BudgelyModelContainerFactory.makeContainer(inMemoryOnly: previewLaunch)
+            self.modelContainer = container
+            let swiftDataStore = SwiftDataBudgelyStore(modelContainer: container)
+            ledgerBackend = swiftDataStore
+            cardBackend = swiftDataStore
+        } catch {
+            self.modelContainer = nil
+            let nsErr = error as NSError
+            initialPersistenceError = "Penyimpanan lokal gagal diinisialisasi (\(nsErr.domain): \(nsErr.code))."
+            #if canImport(OSLog)
+            Self.logger.error("SwiftData container init failed: \(nsErr.domain, privacy: .public) code=\(nsErr.code, privacy: .public)")
+            #endif
+        }
+        #endif
+        self.persistenceErrorMessage = initialPersistenceError
+
         let engine = LedgerEngine()
-        let store = LocalFirstLedgerStore(ledgerEngine: engine)
+        let store = LocalFirstLedgerStore(
+            ledgerEngine: engine,
+            persistenceBackend: ledgerBackend
+        )
         self.ledgerEngine = engine
         self.ledgerStore = store
 
@@ -95,7 +139,8 @@ public final class BudgelyAppContainer: ObservableObject {
 
         let resolvedCardVault = VirtualCardVaultManager(
             secretStore: resolvedSecretStore,
-            authProvider: resolvedAuth
+            authProvider: resolvedAuth,
+            persistenceBackend: cardBackend
         )
         self.virtualCardVault = resolvedCardVault
 
@@ -191,8 +236,13 @@ public final class BudgelyAppContainer: ObservableObject {
         self.exportCenterViewModel = exportVM
         self.widgetGalleryViewModel = widgetVM
 
+        let returningUser = !previewLaunch && UserDefaults.standard.bool(forKey: Self.onboardingDoneKey)
+        if returningUser {
+            onboardingVM.switchGateMode(to: .biometricLock)
+        }
+
         self.router = BudgelyAppRouter(
-            initialRoute: .onboarding,
+            initialRoute: returningUser ? .biometricLock : .onboarding,
             initialTab: .dashboard,
             lockManager: resolvedLock,
             virtualCardVault: resolvedCardVault,
@@ -381,6 +431,34 @@ public final class BudgelyAppContainer: ObservableObject {
     }
     #endif
 
+    /// Hydrates persisted ledger entries, outbox queue, sync cursor, and masked virtual card
+    /// metadata from SwiftData once on cold launch, routing returning users past Onboarding.
+    public func hydratePersistentStores() async {
+        do {
+            try await ledgerStore.loadFromPersistence()
+            try await virtualCardVault.loadFromPersistence()
+        } catch {
+            let nsErr = error as NSError
+            persistenceErrorMessage = "Gagal memuat data lokal (\(nsErr.domain): \(nsErr.code))."
+            #if canImport(OSLog)
+            Self.logger.error("Persistence hydration failed: \(nsErr.domain, privacy: .public) code=\(nsErr.code, privacy: .public)")
+            #endif
+        }
+        await refreshAllSurfaces()
+
+        if !isPreviewLaunch && !cachedAccounts.isEmpty {
+            UserDefaults.standard.set(true, forKey: Self.onboardingDoneKey)
+            if budgetsSettingsViewModel.biometricEnabled {
+                await lockManager.lockNow()
+                onboardingViewModel.switchGateMode(to: .biometricLock)
+                router.setRoute(.biometricLock)
+            } else {
+                router.setRoute(.mainTabs)
+            }
+            dataRevision &+= 1
+        }
+    }
+
     /// Refreshes cached accounts/entries from `LocalFirstLedgerStore`, updates every surface ViewModel,
     /// and publishes a fresh committed `WidgetSnapshot` to the App Group.
     public func refreshAllSurfaces() async {
@@ -416,6 +494,9 @@ public final class BudgelyAppContainer: ObservableObject {
 
         cachedAccounts = accounts
         cachedEntries = entries
+        if !isPreviewLaunch && !accounts.isEmpty {
+            UserDefaults.standard.set(true, forKey: Self.onboardingDoneKey)
+        }
         dataRevision &+= 1
     }
 
@@ -518,6 +599,7 @@ public struct BudgelyApp: App {
                 dataRevision: container.dataRevision
             )
             .task {
+                await container.hydratePersistentStores()
                 #if DEBUG
                 await container.seedPreviewDataIfNeeded()
                 #endif

@@ -117,6 +117,7 @@ public final class JournalLineModel {
     public var currencyCode: String
     public var currencyExponent: Int
     public var baseCurrencyCode: String
+    public var baseCurrencyExponent: Int
     public var baseAmountMinor: Int64
     public var fxRateDecimalString: String
     public var entry: JournalEntryModel?
@@ -131,6 +132,7 @@ public final class JournalLineModel {
         currencyCode: String,
         currencyExponent: Int,
         baseCurrencyCode: String,
+        baseCurrencyExponent: Int? = nil,
         baseAmountMinor: Int64,
         fxRateDecimalString: String,
         entry: JournalEntryModel? = nil
@@ -144,6 +146,7 @@ public final class JournalLineModel {
         self.currencyCode = currencyCode
         self.currencyExponent = currencyExponent
         self.baseCurrencyCode = baseCurrencyCode
+        self.baseCurrencyExponent = baseCurrencyExponent ?? currencyExponent
         self.baseAmountMinor = baseAmountMinor
         self.fxRateDecimalString = fxRateDecimalString
         self.entry = entry
@@ -318,11 +321,27 @@ public final class SyncCursorModel {
     @Attribute(.unique) public var key: String
     public var lastSyncedAt: Date
     public var lastEntryID: UUID?
+    public var accountsLastSyncedAt: Date?
+    public var entriesLastSyncedAt: Date?
+    public var accountsCursorRaw: String?
+    public var entriesCursorRaw: String?
 
-    public init(key: String = "default", lastSyncedAt: Date, lastEntryID: UUID? = nil) {
+    public init(
+        key: String = "default",
+        lastSyncedAt: Date,
+        lastEntryID: UUID? = nil,
+        accountsLastSyncedAt: Date? = nil,
+        entriesLastSyncedAt: Date? = nil,
+        accountsCursorRaw: String? = nil,
+        entriesCursorRaw: String? = nil
+    ) {
         self.key = key
         self.lastSyncedAt = lastSyncedAt
         self.lastEntryID = lastEntryID
+        self.accountsLastSyncedAt = accountsLastSyncedAt
+        self.entriesLastSyncedAt = entriesLastSyncedAt
+        self.accountsCursorRaw = accountsCursorRaw
+        self.entriesCursorRaw = entriesCursorRaw
     }
 }
 

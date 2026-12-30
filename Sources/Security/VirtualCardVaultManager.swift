@@ -10,25 +10,41 @@ public actor VirtualCardVaultManager: VirtualCardVaultService {
     private let secretStore: any SecretStore
     private let authProvider: any BiometricAuthProvider
     private let accountValidator: (@Sendable (UUID, UUID) async -> Bool)?
+    private let persistenceBackend: (any VirtualCardPersistenceBackend)?
     private let revealDurationSeconds: TimeInterval
 
     private var cardsByID: [UUID: VirtualCardMetadataDTO] = [:]
     private var activeSessions: [UUID: CardRevealSession] = [:]
+    private var hasLoadedPersistence: Bool = false
 
     public init(
         secretStore: any SecretStore,
         authProvider: any BiometricAuthProvider,
         accountValidator: (@Sendable (UUID, UUID) async -> Bool)? = nil,
+        persistenceBackend: (any VirtualCardPersistenceBackend)? = nil,
         revealDurationSeconds: TimeInterval = 30
     ) {
         self.secretStore = secretStore
         self.authProvider = authProvider
         self.accountValidator = accountValidator
+        self.persistenceBackend = persistenceBackend
         if revealDurationSeconds.isFinite && revealDurationSeconds > 0 {
             self.revealDurationSeconds = revealDurationSeconds
         } else {
             self.revealDurationSeconds = 30
         }
+    }
+
+    /// Hydrates strictly masked virtual card metadata from the durable persistence backend once per launch.
+    public func loadFromPersistence() async throws {
+        guard let persistenceBackend, !hasLoadedPersistence else { return }
+        let persisted = try await persistenceBackend.loadAllCards()
+        for card in persisted {
+            if cardsByID[card.id] == nil {
+                cardsByID[card.id] = card
+            }
+        }
+        hasLoadedPersistence = true
     }
 
     public func saveCardMetadata(_ card: VirtualCardMetadataDTO) async throws {
@@ -80,6 +96,7 @@ public actor VirtualCardVaultManager: VirtualCardVaultService {
             )
         }
 
+        try await persistenceBackend?.upsertCard(card)
         cardsByID[card.id] = card
     }
 
@@ -128,15 +145,17 @@ public actor VirtualCardVaultManager: VirtualCardVaultService {
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.upsertCard(updated)
         cardsByID[cardID] = updated
         return updated
     }
 
     public func deleteCard(id: UUID, userID: UUID) async throws {
         _ = try requireOwnedCard(id: id, userID: userID)
+        try await persistenceBackend?.deleteCard(id: id)
+        try await secretStore.delete(forKey: Self.secretKey(for: id))
         cardsByID.removeValue(forKey: id)
         activeSessions.removeValue(forKey: id)
-        try await secretStore.delete(forKey: Self.secretKey(for: id))
     }
 
     public func saveSensitivePayload(

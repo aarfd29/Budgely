@@ -1,0 +1,130 @@
+name: iOS Sideload IPA (Windows / Sideloadly / AltStore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner label (macos-15-intel avoids ARM64 capacity saturation)"
+        required: false
+        default: "macos-15-intel"
+        type: choice
+        options:
+          - "macos-15-intel"
+          - "macos-15"
+      configuration:
+        description: "Xcode build configuration"
+        required: false
+        default: "Release"
+        type: choice
+        options:
+          - "Release"
+          - "Debug"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sideload-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS IPA (arm64)
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Select latest Xcode 16+
+        run: |
+          SELECTED_XCODE=""
+          for candidate in /Applications/Xcode_16*.app /Applications/Xcode*.app; do
+            if [ -d "${candidate}" ]; then
+              SELECTED_XCODE="${candidate}"
+            fi
+          done
+          if [ -n "${SELECTED_XCODE}" ]; then
+            sudo xcode-select -s "${SELECTED_XCODE}/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen and generate Budgely.xcodeproj
+        run: |
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip" -o /tmp/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-bin
+          /tmp/xcodegen-bin/xcodegen/bin/xcodegen generate --spec project.yml
+          test -f Budgely.xcodeproj/project.pbxproj
+
+      - name: Build BudgelyApp (unsigned, arm64 iphoneos)
+        env:
+          BUILD_CONFIG: ${{ inputs.configuration || 'Release' }}
+        run: |
+          xcodebuild \
+            -project Budgely.xcodeproj \
+            -scheme BudgelyApp \
+            -configuration "${BUILD_CONFIG}" \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath .derivedData-ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package Free-Apple-ID and Full Unsigned IPAs
+        env:
+          BUILD_CONFIG: ${{ inputs.configuration || 'Release' }}
+        run: |
+          APP_PATH=".derivedData-ios/Build/Products/${BUILD_CONFIG}-iphoneos/BudgelyApp.app"
+          test -d "${APP_PATH}"
+          mkdir -p dist-ipa
+
+          # 1. Single-target IPA for Windows Sideloadly / AltStore (free Apple ID — no App Group / extension conflicts)
+          rm -rf build-ipa-free && mkdir -p build-ipa-free/Payload
+          cp -R "${APP_PATH}" build-ipa-free/Payload/BudgelyApp.app
+          rm -rf build-ipa-free/Payload/BudgelyApp.app/PlugIns
+          rm -rf build-ipa-free/Payload/BudgelyApp.app/_CodeSignature
+          find build-ipa-free/Payload -name "embedded.mobileprovision" -delete
+          (cd build-ipa-free && zip -qr ../dist-ipa/BudgelyApp-Sideload-FreeAppleID.ipa Payload)
+
+          # 2. Full unsigned IPA retaining Widget & Share extensions (for paid Apple Developer / signing services;
+          #    re-apply group.com.budgely.app & keychain-access-groups entitlements when re-signing since built with CODE_SIGN_ENTITLEMENTS="")
+          rm -rf build-ipa-full && mkdir -p build-ipa-full/Payload
+          cp -R "${APP_PATH}" build-ipa-full/Payload/BudgelyApp.app
+          find build-ipa-full/Payload -name "_CodeSignature" -type d -exec rm -rf {} +
+          find build-ipa-full/Payload -name "embedded.mobileprovision" -delete
+          (cd build-ipa-full && zip -qr ../dist-ipa/BudgelyApp-Full-Unsigned.ipa Payload)
+
+      - name: Verify IPA architecture, Info.plist icon, and Assets.car
+        run: |
+          for ipa in dist-ipa/BudgelyApp-Sideload-FreeAppleID.ipa dist-ipa/BudgelyApp-Full-Unsigned.ipa; do
+            test -s "${ipa}"
+            VERIFY_DIR="$(mktemp -d)"
+            unzip -q "${ipa}" -d "${VERIFY_DIR}"
+            BIN="${VERIFY_DIR}/Payload/BudgelyApp.app/BudgelyApp"
+            PLIST="${VERIFY_DIR}/Payload/BudgelyApp.app/Info.plist"
+            ASSETS="${VERIFY_DIR}/Payload/BudgelyApp.app/Assets.car"
+            BIN_INFO="$(file "${BIN}")"
+            echo "[${ipa}] ${BIN_INFO}"
+            echo "${BIN_INFO}" | grep -q "arm64"
+            ICON_NAME="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "${PLIST}")"
+            echo "[${ipa}] CFBundleIconName=${ICON_NAME}"
+            test "${ICON_NAME}" = "AppIcon"
+            test -s "${ASSETS}"
+            ls -lh "${ipa}"
+            rm -rf "${VERIFY_DIR}"
+          done
+
+      - name: Upload Budgely iOS IPA artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: budgely-ios-ipa
+          path: dist-ipa/*.ipa
+          retention-days: 30

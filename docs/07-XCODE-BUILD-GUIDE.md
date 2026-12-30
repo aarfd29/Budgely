@@ -101,3 +101,21 @@ Setelah membuka `Budgely.xcodeproj`, konfigurasikan **Signing & Capabilities** u
 - [ ] **App Store Privacy Labels**: deklarasikan hanya data yang benar-benar disinkronkan; pastikan teks OCR & speech processing berjalan on-device dan tidak ada penggunaan API non-sandbox (`NotificationListenerService`).
 - [ ] **Konfigurasi Supabase (Build Config / `.xcconfig.local`)**: inject hanya `SUPABASE_URL` dan **publishable / anon key** (dilindungi RLS). **DILARANG** menyertakan `service_role` key atau private key di bundle aplikasi maupun git.
 - [ ] **CI Gate**: pastikan semua job di `.github/workflows/swift-tests.yml` hijau (`test` + `swiftc -parse`, `supabase-sql-tests`, `xcode-wrapper-check`) dan `budgely-qa-auditor` mengembalikan `PASS`.
+
+---
+
+## 7. Install di iPhone dari Windows (Sideloadly / AltStore — Gratis)
+
+Untuk pengguna **Windows** tanpa Mac, repository menyediakan workflow GitHub Actions [`.github/workflows/ios-sideload-ipa.yml`](../.github/workflows/ios-sideload-ipa.yml) yang menghasilkan file `.ipa` **ARM64** siap pasang ke iPhone fisik.
+
+1. Buka tab **Actions** di GitHub → pilih workflow **iOS Sideload IPA (Windows / Sideloadly / AltStore)** → klik run terbaru yang hijau (atau klik **Run workflow**).
+2. Unduh artifact **`budgely-ios-ipa`**, lalu ekstrak file `.zip`-nya di PC Windows:
+   - **`BudgelyApp-Sideload-FreeAppleID.ipa`** *(disarankan untuk Apple ID gratis)*: ekstensi Widget/Share dilepas otomatis agar cukup 1 App ID dan tidak gagal signing App Groups.
+   - **`BudgelyApp-Full-Unsigned.ipa`**: menyertakan ekstensi WidgetKit & Share Extension untuk akun Apple Developer berbayar / layanan signing.
+3. Pasang **Sideloadly** (https://sideloadly.io/) atau **AltServer** + **iTunes/iCloud** non-Microsoft Store di Windows, lalu sambungkan iPhone via kabel USB.
+4. Drag & drop **`BudgelyApp-Sideload-FreeAppleID.ipa`** ke Sideloadly → masukkan Apple ID Anda → klik **Start** (data transaksi & kartu virtual masked disimpan lokal di SQLite SwiftData dengan `NSFileProtectionComplete`; detail kartu sensitif tersimpan eksklusif di Keychain).
+5. Di iPhone:
+   - Aktifkan **Settings → Privacy & Security → Developer Mode → ON** (restart iPhone).
+   - Buka **Settings → General → VPN & Device Management** → ketuk Apple ID Anda → **Trust**.
+   - Catatan Apple ID gratis: aplikasi perlu di-refresh setiap **7 hari** dari Windows (Sideloadly/AltServer bisa otomatis via Wi-Fi).
+

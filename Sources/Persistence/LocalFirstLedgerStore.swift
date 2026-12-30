@@ -10,6 +10,9 @@ import BudgelyLedger
 /// a persistent SwiftData-backed adapter conforming to `LocalSyncStore` onto this contract.
 public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, LocalSyncStore {
     private let ledgerEngine: LedgerEngine
+    private let persistenceBackend: (any LedgerPersistenceBackend)?
+    private var hasLoadedPersistence: Bool = false
+
     private var outboxByID: [UUID: SyncOutboxItemDTO] = [:]
     private var outboxOrder: [UUID] = []
     private var cursor: SyncCursor?
@@ -28,8 +31,119 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
         return encoder
     }
 
-    public init(ledgerEngine: LedgerEngine = LedgerEngine()) {
+    public init(
+        ledgerEngine: LedgerEngine = LedgerEngine(),
+        persistenceBackend: (any LedgerPersistenceBackend)? = nil
+    ) {
         self.ledgerEngine = ledgerEngine
+        self.persistenceBackend = persistenceBackend
+    }
+
+    /// Replays persisted accounts, immutable journal entries, reversals, outbox items, and
+    /// sync cursor into memory once per launch without re-enqueuing outbox mutations.
+    public func loadFromPersistence() async throws {
+        guard let persistenceBackend, !hasLoadedPersistence else { return }
+        let snapshot = try await persistenceBackend.loadSnapshot()
+
+        let sortedAccounts = snapshot.accounts.sorted { lhs, rhs in
+            if lhs.createdAt != rhs.createdAt {
+                return lhs.createdAt < rhs.createdAt
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+        for account in sortedAccounts {
+            try await ledgerEngine.registerAccount(account)
+            lastEnqueuedAccountSnapshot[account.id] = account
+        }
+
+        let normalEntries = snapshot.entries
+            .filter { $0.source != .reversal && $0.reversalOfID == nil }
+            .sorted { lhs, rhs in
+                if lhs.postedAt != rhs.postedAt {
+                    return lhs.postedAt < rhs.postedAt
+                }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+        for entry in normalEntries {
+            if knownEntryIDs.contains(entry.id)
+                || knownEntryIDsByIdempotencyKey[entry.idempotencyKey] != nil
+            {
+                continue
+            }
+            let draft = JournalDraft(
+                id: entry.id,
+                userID: entry.userID,
+                idempotencyKey: entry.idempotencyKey,
+                occurredAt: entry.occurredAt,
+                memo: entry.memo,
+                source: entry.source,
+                reversalOfID: nil,
+                externalFingerprint: entry.externalFingerprint,
+                lines: entry.lines.map { line in
+                    JournalLineDraft(
+                        accountID: line.accountID,
+                        side: line.side,
+                        amount: line.amount,
+                        fxSnapshot: line.fxSnapshot
+                    )
+                }
+            )
+            let posted = try await ledgerEngine.post(draft)
+            knownEntryIDs.insert(posted.id)
+            knownEntryIDsByIdempotencyKey[posted.idempotencyKey] = posted.id
+        }
+
+        let reversalEntries = snapshot.entries
+            .filter { $0.source == .reversal || $0.reversalOfID != nil }
+            .sorted { lhs, rhs in
+                if lhs.postedAt != rhs.postedAt {
+                    return lhs.postedAt < rhs.postedAt
+                }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+        for rev in reversalEntries {
+            if knownEntryIDs.contains(rev.id)
+                || knownEntryIDsByIdempotencyKey[rev.idempotencyKey] != nil
+            {
+                continue
+            }
+            guard let originalID = rev.reversalOfID else {
+                continue
+            }
+            if let original = await ledgerEngine.entry(id: originalID), original.status == .reversed {
+                continue
+            }
+            let reversed = try await ledgerEngine.reverse(
+                entryID: originalID,
+                reversalEntryID: rev.id,
+                idempotencyKey: rev.idempotencyKey,
+                occurredAt: rev.occurredAt,
+                memo: rev.memo
+            )
+            knownEntryIDs.insert(reversed.id)
+            knownEntryIDsByIdempotencyKey[reversed.idempotencyKey] = reversed.id
+        }
+
+        let sortedOutbox = snapshot.outboxItems.sorted { lhs, rhs in
+            if lhs.createdAt != rhs.createdAt {
+                return lhs.createdAt < rhs.createdAt
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+        outboxByID.removeAll()
+        outboxOrder.removeAll()
+        enqueuedIdempotencyKeys.removeAll()
+        for item in sortedOutbox {
+            outboxByID[item.id] = item
+            outboxOrder.append(item.id)
+            if item.entityType == .journalEntry {
+                enqueuedIdempotencyKeys.insert(item.idempotencyKey)
+            }
+        }
+        cursor = snapshot.cursor
+        hasLoadedPersistence = true
+
+        await resetStaleInFlightOutboxItems(at: Date())
     }
 
     // MARK: - LedgerPostingService
@@ -59,7 +173,6 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
 
         try await ledgerEngine.registerAccount(account)
 
-        lastEnqueuedAccountSnapshot[account.id] = account
         let now = account.updatedAt
         let outboxItem = SyncOutboxItemDTO(
             id: UUIDv7.generate(at: now),
@@ -76,6 +189,8 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: now,
             updatedAt: now
         )
+        try await persistenceBackend?.persistAccountAndOutbox(account, outboxItem: outboxItem)
+        lastEnqueuedAccountSnapshot[account.id] = account
         enqueue(outboxItem)
     }
 
@@ -140,7 +255,6 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             let isReplay = enqueuedIdempotencyKeys.contains(draft.idempotencyKey)
             if !isReplay {
                 let payload = try Self.makeEncoder().encode(posted)
-                enqueuedIdempotencyKeys.insert(draft.idempotencyKey)
                 let now = posted.postedAt
                 let outboxItem = SyncOutboxItemDTO(
                     id: UUIDv7.generate(at: now),
@@ -157,6 +271,12 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                     createdAt: now,
                     updatedAt: now
                 )
+                try await persistenceBackend?.persistEntryAndOutbox(
+                    posted,
+                    reversedOriginalID: nil,
+                    outboxItem: outboxItem
+                )
+                enqueuedIdempotencyKeys.insert(draft.idempotencyKey)
                 enqueue(outboxItem)
             }
         }
@@ -225,7 +345,6 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             let isReplay = enqueuedIdempotencyKeys.contains(idempotencyKey)
             if !isReplay {
                 let payload = try Self.makeEncoder().encode(reversal)
-                enqueuedIdempotencyKeys.insert(idempotencyKey)
                 let now = reversal.postedAt
                 let outboxItem = SyncOutboxItemDTO(
                     id: UUIDv7.generate(at: now),
@@ -242,6 +361,12 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                     createdAt: now,
                     updatedAt: now
                 )
+                try await persistenceBackend?.persistEntryAndOutbox(
+                    reversal,
+                    reversedOriginalID: entryID,
+                    outboxItem: outboxItem
+                )
+                enqueuedIdempotencyKeys.insert(idempotencyKey)
                 enqueue(outboxItem)
             }
         }
@@ -310,7 +435,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
         guard let existing = outboxByID[id] else {
             throw SyncError.outboxItemNotFound(id)
         }
-        outboxByID[id] = SyncOutboxItemDTO(
+        let updated = SyncOutboxItemDTO(
             id: existing.id,
             userID: existing.userID,
             entityType: existing.entityType,
@@ -325,13 +450,15 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.persistOutboxUpdate(updated)
+        outboxByID[id] = updated
     }
 
     public func markOutboxSynced(id: UUID, at: Date) async throws {
         guard let existing = outboxByID[id] else {
             throw SyncError.outboxItemNotFound(id)
         }
-        outboxByID[id] = SyncOutboxItemDTO(
+        let updated = SyncOutboxItemDTO(
             id: existing.id,
             userID: existing.userID,
             entityType: existing.entityType,
@@ -346,13 +473,15 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.persistOutboxUpdate(updated)
+        outboxByID[id] = updated
     }
 
     public func markOutboxRetry(id: UUID, error: String, nextRetryAt: Date, at: Date) async throws {
         guard let existing = outboxByID[id] else {
             throw SyncError.outboxItemNotFound(id)
         }
-        outboxByID[id] = SyncOutboxItemDTO(
+        let updated = SyncOutboxItemDTO(
             id: existing.id,
             userID: existing.userID,
             entityType: existing.entityType,
@@ -367,13 +496,15 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.persistOutboxUpdate(updated)
+        outboxByID[id] = updated
     }
 
     public func markOutboxDeadLetter(id: UUID, error: String, at: Date) async throws {
         guard let existing = outboxByID[id] else {
             throw SyncError.outboxItemNotFound(id)
         }
-        outboxByID[id] = SyncOutboxItemDTO(
+        let updated = SyncOutboxItemDTO(
             id: existing.id,
             userID: existing.userID,
             entityType: existing.entityType,
@@ -388,6 +519,8 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.persistOutboxUpdate(updated)
+        outboxByID[id] = updated
     }
 
     /// Resets any items stuck in `.inFlight` back to `.pending` without incrementing `attemptCount`.
@@ -396,7 +529,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             guard let existing = outboxByID[id], existing.status == .inFlight else {
                 continue
             }
-            outboxByID[id] = SyncOutboxItemDTO(
+            let updated = SyncOutboxItemDTO(
                 id: existing.id,
                 userID: existing.userID,
                 entityType: existing.entityType,
@@ -411,6 +544,8 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                 createdAt: existing.createdAt,
                 updatedAt: at
             )
+            outboxByID[id] = updated
+            try? await persistenceBackend?.persistOutboxUpdate(updated)
         }
     }
 
@@ -419,7 +554,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
         guard let existing = outboxByID[id] else {
             throw SyncError.outboxItemNotFound(id)
         }
-        outboxByID[id] = SyncOutboxItemDTO(
+        let updated = SyncOutboxItemDTO(
             id: existing.id,
             userID: existing.userID,
             entityType: existing.entityType,
@@ -434,6 +569,8 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
             createdAt: existing.createdAt,
             updatedAt: at
         )
+        try await persistenceBackend?.persistOutboxUpdate(updated)
+        outboxByID[id] = updated
     }
 
     public func syncCursor() async -> SyncCursor? {
@@ -442,6 +579,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
 
     public func updateSyncCursor(_ cursor: SyncCursor) async {
         self.cursor = cursor
+        try? await persistenceBackend?.persistSyncCursor(cursor)
     }
 
     /// Merges a remote delta batch into the local ledger without re-enqueuing outbox mutations.
@@ -452,6 +590,10 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
     /// - Journal entries use **append-only immutable merge**: normal entries are validated and posted
     ///   before reversals so dependencies resolve cleanly, and `remoteReversal.id` is preserved 1:1.
     public func applyRemoteDelta(_ batch: RemoteDeltaBatch) async throws {
+        var appliedAccounts: [AccountDTO] = []
+        var appliedEntries: [PostedJournalEntry] = []
+        var appliedReversedIDs: [UUID] = []
+
         // 1. Merge accounts with LWW by updatedAt
         for remoteAccount in batch.accounts {
             if let existing = await ledgerEngine.account(id: remoteAccount.id) {
@@ -466,7 +608,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                 }
             }
             try await ledgerEngine.registerAccount(remoteAccount)
-            lastEnqueuedAccountSnapshot[remoteAccount.id] = remoteAccount
+            appliedAccounts.append(remoteAccount)
         }
 
         // 2. Partition entries so normal postings always apply before reversals
@@ -499,8 +641,7 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                 }
             )
             let posted = try await ledgerEngine.post(draft)
-            knownEntryIDs.insert(posted.id)
-            knownEntryIDsByIdempotencyKey[posted.idempotencyKey] = posted.id
+            appliedEntries.append(posted)
         }
 
         for remoteReversal in reversalEntries {
@@ -527,8 +668,23 @@ public actor LocalFirstLedgerStore: LedgerPostingService, LedgerQueryService, Lo
                 occurredAt: remoteReversal.occurredAt,
                 memo: remoteReversal.memo
             )
-            knownEntryIDs.insert(reversal.id)
-            knownEntryIDsByIdempotencyKey[reversal.idempotencyKey] = reversal.id
+            appliedEntries.append(reversal)
+            appliedReversedIDs.append(originalID)
+        }
+
+        if !appliedAccounts.isEmpty || !appliedEntries.isEmpty || !appliedReversedIDs.isEmpty {
+            try await persistenceBackend?.persistRemoteDelta(
+                accounts: appliedAccounts,
+                entries: appliedEntries,
+                reversedOriginalIDs: appliedReversedIDs
+            )
+            for acct in appliedAccounts {
+                lastEnqueuedAccountSnapshot[acct.id] = acct
+            }
+            for entry in appliedEntries {
+                knownEntryIDs.insert(entry.id)
+                knownEntryIDsByIdempotencyKey[entry.idempotencyKey] = entry.id
+            }
         }
     }
 
