@@ -76,7 +76,7 @@ public struct ExportCenterHubView: View {
                 pdfSection
                 encryptedBackupSection
             }
-            .listStyle(.insetGrouped)
+            .budgelyInsetGroupedListStyle()
             .scrollContentBackground(.hidden)
             .background(colors.surfaceCanvas.ignoresSafeArea())
             .navigationTitle(locale == .idID ? "Ekspor & Cadangan" : "Export & Backup")

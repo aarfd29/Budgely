@@ -80,7 +80,7 @@ public struct ShortcutsImportHubView: View {
                     pdfImportCard
                 }
             }
-            .listStyle(.insetGrouped)
+            .budgelyInsetGroupedListStyle()
             .scrollContentBackground(.hidden)
             .background(colors.surfaceCanvas.ignoresSafeArea())
             .navigationTitle(locale == .idID ? "Pintasan & Impor" : "Shortcuts & Import")

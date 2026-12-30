@@ -295,6 +295,16 @@ public extension View {
             minHeight: CGFloat(BudgelyErgonomics.minTouchTarget)
         )
     }
+
+    /// Applies Apple HIG `.insetGrouped` list styling on iOS and `.inset` on macOS.
+    @ViewBuilder
+    func budgelyInsetGroupedListStyle() -> some View {
+        #if os(iOS)
+        listStyle(.insetGrouped)
+        #else
+        listStyle(.inset)
+        #endif
+    }
 }
 
 /// Typography tokens obeying Dynamic Type (`SF Pro` UI + `SF Pro Rounded` tabular numbers).

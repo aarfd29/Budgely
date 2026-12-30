@@ -70,7 +70,7 @@ public struct WidgetGalleryHubView: View {
                 previewsSection
                 presetsSection
             }
-            .listStyle(.insetGrouped)
+            .budgelyInsetGroupedListStyle()
             .scrollContentBackground(.hidden)
             .background(colors.surfaceCanvas.ignoresSafeArea())
             .navigationTitle(locale == .idID ? "Galeri Widget" : "Widget Gallery")

@@ -470,11 +470,11 @@ public actor AppGroupShortcutsBridge {
 ///
 /// Never performs background scraping of other apps' notifications.
 public struct LogTransactionFromTextIntent: AppIntent {
-    public static var title: LocalizedStringResource = "Catat Transaksi dari Teks"
-    public static var description = IntentDescription(
+    public static let title: LocalizedStringResource = "Catat Transaksi dari Teks"
+    public static let description = IntentDescription(
         "Menganalisis teks alert bank, e-wallet, email, atau catatan singkat dan memasukkannya ke Antrean Tinjauan Budgely."
     )
-    public static var openAppWhenRun: Bool = false
+    public static let openAppWhenRun: Bool = false
 
     @Parameter(title: "Teks Transaksi")
     public var alertText: String

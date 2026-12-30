@@ -177,9 +177,9 @@ public actor WidgetQuickLogHandler {
 /// Writes an idempotent `WidgetQuickLogQueueItem` into the App Group queue without ever
 /// storing auth tokens inside the extension process or bypassing `LedgerEngine`.
 public struct QuickLogExpenseIntent: AppIntent {
-    public static var title: LocalizedStringResource = "Catat Pengeluaran Cepat"
-    public static var description = IntentDescription("Mencatat preset pengeluaran dari widget ke antrean Budgely.")
-    public static var openAppWhenRun: Bool = false
+    public static let title: LocalizedStringResource = "Catat Pengeluaran Cepat"
+    public static let description = IntentDescription("Mencatat preset pengeluaran dari widget ke antrean Budgely.")
+    public static let openAppWhenRun: Bool = false
 
     @Parameter(title: "Preset ID")
     public var presetID: String
