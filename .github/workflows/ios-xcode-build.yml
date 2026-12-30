@@ -135,15 +135,31 @@ jobs:
           xcrun simctl boot "${SIM_UDID}" || true
           xcrun simctl bootstatus "${SIM_UDID}" -b
           xcrun simctl install "${SIM_UDID}" .derivedData/Build/Products/Debug-iphonesimulator/BudgelyApp.app
-          LAUNCH_OUT="$(xcrun simctl launch "${SIM_UDID}" com.budgely.app)"
-          echo "${LAUNCH_OUT}"
-          sleep 3
+          mkdir -p simulator-screenshots
+          for mode in light dark; do
+            xcrun simctl ui "${SIM_UDID}" appearance "${mode}"
+            for screen in dashboard analytics cards quickadd; do
+              xcrun simctl terminate "${SIM_UDID}" com.budgely.app || true
+              LAUNCH_OUT="$(xcrun simctl launch "${SIM_UDID}" com.budgely.app --ui-preview-screen "${screen}")"
+              echo "[${mode}/${screen}] ${LAUNCH_OUT}"
+              sleep 4
+              xcrun simctl io "${SIM_UDID}" screenshot "simulator-screenshots/${mode}-${screen}.png"
+            done
+          done
           if xcrun simctl spawn "${SIM_UDID}" launchctl list | grep -q "com.budgely.app"; then
             echo "OK: com.budgely.app is alive on ${SIM_NAME} (${SIM_UDID})"
           else
-            echo "error: com.budgely.app is not running after 3s on ${SIM_NAME} (${SIM_UDID})" >&2
+            echo "error: com.budgely.app is not running after final launch on ${SIM_NAME} (${SIM_UDID})" >&2
             exit 1
           fi
+
+      - name: Upload iOS Simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-screenshots
+          path: simulator-screenshots/*.png
+          retention-days: 14
 
       - name: Shut down iOS Simulator
         if: always()

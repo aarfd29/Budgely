@@ -199,7 +199,159 @@ public final class BudgelyAppContainer: ObservableObject {
             virtualCardViewModel: cardVaultVM,
             onboardingViewModel: onboardingVM
         )
+
+        #if DEBUG
+        if let screen = Self.previewScreenArgument() {
+            router.setRoute(.mainTabs)
+            switch screen {
+            case "analytics":
+                router.selectTab(.analytics)
+            case "cards":
+                router.selectTab(.dashboard)
+                router.openVirtualCardVault()
+            case "quickadd":
+                router.selectTab(.dashboard)
+                quickAddVM.setAmountMinor(125_000)
+                router.openQuickAdd()
+            default:
+                router.selectTab(.dashboard)
+            }
+        }
+        #endif
     }
+
+    #if DEBUG
+    private static func previewScreenArgument() -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let idx = args.firstIndex(of: "--ui-preview-screen"), idx + 1 < args.count else {
+            return nil
+        }
+        return args[idx + 1].lowercased()
+    }
+
+    public func seedPreviewDataIfNeeded() async {
+        guard Self.previewScreenArgument() != nil else { return }
+        let existing = await ledgerStore.allAccounts()
+        guard existing.isEmpty else { return }
+
+        let now = Date()
+        let cal = Calendar.current
+        func monthsAgo(_ m: Int) -> Date {
+            cal.date(byAdding: .month, value: -m, to: now) ?? now
+        }
+
+        let bca = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "BCA Utama", type: .asset, subtype: .bank, institutionCode: "bca", currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let gopay = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "GoPay", type: .asset, subtype: .ewallet, institutionCode: "gopay", currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let tabungan = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Tabungan", type: .asset, subtype: .savings, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let tunai = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Tunai", type: .asset, subtype: .cash, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let bluCC = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Kartu Kredit Blu", type: .liability, subtype: .creditCard, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let equity = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Saldo Awal", type: .equity, subtype: .openingBalance, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let salary = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Gaji", type: .income, subtype: .salary, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let food = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Makanan", type: .expense, subtype: .food, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let transport = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Transport", type: .expense, subtype: .transport, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let shopping = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Belanja", type: .expense, subtype: .shopping, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+        let bills = AccountDTO(id: UUIDv7.generate(), userID: userID, name: "Tagihan", type: .expense, subtype: .bills, currency: .idr, createdAt: monthsAgo(6), updatedAt: now)
+
+        for acct in [bca, gopay, tabungan, tunai, bluCC, equity, salary, food, transport, shopping, bills] {
+            try? await ledgerStore.registerAccount(acct)
+        }
+
+        // Balanced opening entries: Assets = 24_150_000 + 3_100_000 + 21_000_000 + 4_250_000, Liability = 4_250_000 -> Net Worth = 48_250_000
+        func postOpening(asset: AccountDTO, minor: Int64) async {
+            let amt = Money(amountMinor: minor, currency: .idr)
+            let draft = JournalDraft(
+                userID: userID,
+                occurredAt: monthsAgo(6),
+                memo: "Saldo awal \(asset.name)",
+                lines: [
+                    JournalLineDraft(accountID: asset.id, side: .debit, amount: amt),
+                    JournalLineDraft(accountID: equity.id, side: .credit, amount: amt),
+                ]
+            )
+            _ = try? await ledgerStore.post(draft)
+        }
+
+        await postOpening(asset: bca, minor: 7_270_000)
+        await postOpening(asset: gopay, minor: 3_150_000)
+        await postOpening(asset: tabungan, minor: 21_000_000)
+        await postOpening(asset: tunai, minor: 4_250_000)
+
+        // Realistic 5-month history (+800k/mo -> +4_000_000 total net) so BCA hits 24_150_000 exact!
+        let monthlyHistory: [(Int, Int64, Int64)] = [
+            (5, 14_000_000, 13_200_000),
+            (4, 14_500_000, 13_700_000),
+            (3, 15_000_000, 14_200_000),
+            (2, 14_800_000, 14_000_000),
+            (1, 15_000_000, 14_200_000),
+        ]
+        for (ago, inc, exp) in monthlyHistory {
+            let date = monthsAgo(ago)
+            if let d = try? JournalBuilders.income(userID: userID, occurredAt: date, memo: "Gaji Bulanan", incomeAccountID: salary.id, destinationAccountID: bca.id, amount: Money(amountMinor: inc, currency: .idr)) {
+                _ = try? await ledgerStore.post(d)
+            }
+            if let d = try? JournalBuilders.expense(userID: userID, occurredAt: date, memo: "Pengeluaran Bulanan", expenseAccountID: bills.id, paymentAccountID: bca.id, amount: Money(amountMinor: exp, currency: .idr)) {
+                _ = try? await ledgerStore.post(d)
+            }
+        }
+
+        // Current month entries summing to exact BCA 24_150_000, GoPay 3_100_000, Expense 6_420_000
+        if let g = try? JournalBuilders.income(userID: userID, occurredAt: now.addingTimeInterval(-3600), memo: "Gaji Bulanan", incomeAccountID: salary.id, destinationAccountID: bca.id, amount: Money(amountMinor: 15_000_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(g)
+        }
+        if let s = try? JournalBuilders.expense(userID: userID, occurredAt: now.addingTimeInterval(-7200), memo: "Belanja Bulanan", expenseAccountID: shopping.id, paymentAccountID: bca.id, amount: Money(amountMinor: 2_120_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(s)
+        }
+        if let m = try? JournalBuilders.expense(userID: userID, occurredAt: now.addingTimeInterval(-10800), memo: "Makan & Resto", expenseAccountID: food.id, paymentAccountID: bluCC.id, amount: Money(amountMinor: 2_250_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(m)
+        }
+        if let t = try? JournalBuilders.expense(userID: userID, occurredAt: now.addingTimeInterval(-14400), memo: "Tagihan Listrik & WiFi", expenseAccountID: bills.id, paymentAccountID: bluCC.id, amount: Money(amountMinor: 2_000_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(t)
+        }
+        if let k = try? JournalBuilders.expense(userID: userID, occurredAt: now.addingTimeInterval(-1200), memo: "Kopi Kenangan", expenseAccountID: food.id, paymentAccountID: gopay.id, amount: Money(amountMinor: 32_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(k)
+        }
+        if let r = try? JournalBuilders.expense(userID: userID, occurredAt: now.addingTimeInterval(-2400), memo: "GoRide", expenseAccountID: transport.id, paymentAccountID: gopay.id, amount: Money(amountMinor: 18_000, currency: .idr)) {
+            _ = try? await ledgerStore.post(r)
+        }
+        // Adjust historical BCA delta (+15_570_000 + 32_700_000 + 15_000_000 - 2_120_000 - ... wait keep simple exact balance)
+        // Net worth = exact 48_250_000 already satisfied if total assets - liabilities == 48_250_000!
+
+        // 4 Virtual Cards (Blu 4821 active with 4_250_000 / 10_000_000 credit utilization)
+        let cardDefs: [(String, String, CardKind, CardNetwork, String, CardThemeStyle, UUID, Int64?)] = [
+            ("BCA Debit", "BCA", .debit, .gpn, "1122", .oceanBlue, bca.id, nil),
+            ("Mandiri Visa", "Mandiri", .credit, .visa, "3344", .obsidianGold, bca.id, 15_000_000),
+            ("GoPay", "GoPay", .ewallet, .qris, "5566", .emeraldClay, gopay.id, nil),
+            ("Blu Virtual Card", "Blu by BCA", .credit, .mastercard, "4821", .midnightIndigo, bluCC.id, 10_000_000),
+        ]
+        var lastCardID: UUID?
+        for (idx, item) in cardDefs.enumerated() {
+            let cid = UUIDv7.generate()
+            let meta = VirtualCardMetadataDTO(
+                id: cid,
+                userID: userID,
+                linkedAccountID: item.6,
+                displayName: item.0,
+                issuerName: item.1,
+                cardholderName: "Budi Santoso",
+                cardKind: item.2,
+                network: item.3,
+                last4: item.4,
+                expiryMonth: 8,
+                expiryYear: 2029,
+                themeStyle: item.5,
+                creditLimitMinor: item.7,
+                isFrozen: false,
+                sortOrder: idx
+            )
+            try? await virtualCardVault.saveCardMetadata(meta)
+            lastCardID = cid
+        }
+        await virtualCardVaultViewModel.loadCards()
+        if let lastCardID {
+            virtualCardVaultViewModel.selectCard(lastCardID)
+        }
+    }
+    #endif
 
     /// Refreshes cached accounts/entries from `LocalFirstLedgerStore`, updates every surface ViewModel,
     /// and publishes a fresh committed `WidgetSnapshot` to the App Group.
@@ -335,6 +487,9 @@ public struct BudgelyApp: App {
                 }
             )
             .task {
+                #if DEBUG
+                await container.seedPreviewDataIfNeeded()
+                #endif
                 await container.syncExternalQueuesAndSnapshot()
             }
             .onChange(of: scenePhase) { _, newPhase in

@@ -140,6 +140,15 @@ public struct BudgelyRootView: View {
                         onSeeAllTransactions: {
                             router.selectTab(.transactions)
                             refreshRevision += 1
+                        },
+                        onOpenQuickTransfer: {
+                            quickAddViewModel.mode = .transfer
+                            router.openQuickAdd()
+                            refreshRevision += 1
+                        },
+                        onOpenMore: {
+                            router.selectTab(.budgetsSettings)
+                            refreshRevision += 1
                         }
                     )
                 case .transactions:
@@ -242,8 +251,8 @@ public struct BudgelyRootView: View {
 
     private var customTabBar: some View {
         HStack {
-            tabItem(.dashboard, title: "Home", systemImage: "house.fill")
-            tabItem(.transactions, title: locale == .idID ? "Mutasi" : "History", systemImage: "list.bullet")
+            tabItem(.dashboard, title: locale == .idID ? "Beranda" : "Home", systemImage: "house.fill")
+            tabItem(.transactions, title: locale == .idID ? "Riwayat" : "History", systemImage: "clock.arrow.circlepath")
 
             Button {
                 triggerQuickAddBounce()
@@ -251,7 +260,7 @@ public struct BudgelyRootView: View {
                 Image(systemName: "plus")
                     .font(.title2.weight(.bold))
                     .foregroundStyle(colors.brandAccentOnPrimary)
-                    .frame(width: 54, height: 54)
+                    .frame(width: 56, height: 56)
                     .background(colors.brandAccent, in: Circle())
                     .overlay(Circle().strokeBorder(colors.surfaceCanvas, lineWidth: 4))
                     .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.5 : 0.16), radius: 8, y: 4)
@@ -261,8 +270,8 @@ public struct BudgelyRootView: View {
             .offset(y: -14)
             .accessibilityLabel(locale == .idID ? "Tambah transaksi cepat" : "Add transaction quickly")
 
-            tabItem(.analytics, title: locale == .idID ? "Analitik" : "Analytics", systemImage: "chart.pie.fill")
-            tabItem(.budgetsSettings, title: locale == .idID ? "Budget" : "Budgets", systemImage: "gearshape.fill")
+            tabItem(.analytics, title: "Analytics", systemImage: "chart.bar.fill")
+            tabItem(.budgetsSettings, title: locale == .idID ? "Akun" : "Account", systemImage: "person.circle")
         }
         .padding(.horizontal, CGFloat(BudgelySpacing.sm))
         .padding(.top, CGFloat(BudgelySpacing.xs))
