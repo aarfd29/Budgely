@@ -155,100 +155,115 @@ public struct DashboardView: View {
     // MARK: - Hero Net Worth Card
 
     private var netWorthHeroCard: some View {
-        HStack(alignment: .center, spacing: CGFloat(BudgelySpacing.md)) {
-            VStack(alignment: .leading, spacing: CGFloat(BudgelySpacing.xs) + 2) {
-                HStack(spacing: CGFloat(BudgelySpacing.xs)) {
-                    Text(locale == .idID ? "Total Saldo Bersih" : "Total Net Balance")
-                        .font(BudgelyTypography.subheadline.weight(.medium))
-                        .foregroundStyle(isDark ? Color.white.opacity(0.75) : colors.textSecondary)
-                        .lineLimit(1)
+        let shape = RoundedRectangle(
+            cornerRadius: CGFloat(BudgelyErgonomics.heroCardRadius),
+            style: .continuous
+        )
+        let strokeColor: Color = isDark ? colors.brandAccent.opacity(0.35) : colors.borderSubtle
+        let strokeWidth: CGFloat = isDark ? 1.2 : 1
 
-                    Button {
-                        viewModel.toggleBalanceVisibility()
-                        refreshRevision += 1
-                    } label: {
-                        Image(systemName: viewModel.isBalanceHidden ? "eye.slash.fill" : "eye.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(isDark ? colors.brandAccent.opacity(0.9) : colors.textSecondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        viewModel.isBalanceHidden
-                            ? (locale == .idID ? "Tampilkan saldo" : "Show balances")
-                            : (locale == .idID ? "Sembunyikan saldo" : "Hide balances")
-                    )
-                }
+        return HStack(alignment: .center, spacing: CGFloat(BudgelySpacing.md)) {
+            heroBalanceColumn
+            Spacer(minLength: 0)
+            heroMascotView
+        }
+        .padding(CGFloat(BudgelySpacing.lg))
+        .background(heroCardBackground)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(strokeColor, lineWidth: strokeWidth))
+        .shadow(
+            color: Color.black.opacity(isDark ? 0.42 : 0.06),
+            radius: isDark ? 16 : 12,
+            x: 0,
+            y: 6
+        )
+    }
 
-                if viewModel.isBalanceHidden {
-                    Text(BudgelyMoneyFormatter.maskedAmount(for: viewModel.baseCurrency, locale: locale))
-                        .font(BudgelyTypography.heroBalance)
-                        .foregroundStyle(isDark ? colors.brandAccent : colors.textPrimary)
-                        .minimumScaleFactor(0.7)
-                        .lineLimit(1)
-                        .accessibilityValue(
-                            BudgelyMoneyFormatter.voiceOverDescription(
-                                for: viewModel.netWorthMoney,
-                                locale: locale,
-                                isHidden: true
-                            )
-                        )
-                } else {
-                    NumberTickerView(
-                        money: viewModel.netWorthMoney,
-                        fontStyle: .title,
-                        fontWeight: .bold,
-                        foregroundColor: isDark ? colors.brandAccent : colors.textPrimary,
-                        accessibilityLabel: locale == .idID ? "Total Saldo Bersih" : "Total Net Balance"
-                    )
-                    .minimumScaleFactor(0.68)
+    private var heroBalanceColumn: some View {
+        VStack(alignment: .leading, spacing: CGFloat(BudgelySpacing.xs) + 2) {
+            HStack(spacing: CGFloat(BudgelySpacing.xs)) {
+                Text(locale == .idID ? "Total Saldo Bersih" : "Total Net Balance")
+                    .font(BudgelyTypography.subheadline.weight(.medium))
+                    .foregroundStyle(isDark ? Color.white.opacity(0.75) : colors.textSecondary)
                     .lineLimit(1)
-                }
 
-                Text(
-                    locale == .idID
-                        ? "Double-entry ledger • Aman & real-time"
-                        : "Double-entry ledger • Live & audited"
+                Button {
+                    viewModel.toggleBalanceVisibility()
+                    refreshRevision += 1
+                } label: {
+                    Image(systemName: viewModel.isBalanceHidden ? "eye.slash.fill" : "eye.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(isDark ? colors.brandAccent.opacity(0.9) : colors.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    viewModel.isBalanceHidden
+                        ? (locale == .idID ? "Tampilkan saldo" : "Show balances")
+                        : (locale == .idID ? "Sembunyikan saldo" : "Hide balances")
                 )
-                .font(BudgelyTypography.caption)
-                .foregroundStyle(isDark ? Color.white.opacity(0.62) : colors.textSecondary)
+            }
+
+            if viewModel.isBalanceHidden {
+                Text(BudgelyMoneyFormatter.maskedAmount(for: viewModel.baseCurrency, locale: locale))
+                    .font(BudgelyTypography.heroBalance)
+                    .foregroundStyle(isDark ? colors.brandAccent : colors.textPrimary)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .accessibilityValue(
+                        BudgelyMoneyFormatter.voiceOverDescription(
+                            for: viewModel.netWorthMoney,
+                            locale: locale,
+                            isHidden: true
+                        )
+                    )
+            } else {
+                NumberTickerView(
+                    money: viewModel.netWorthMoney,
+                    fontStyle: .title,
+                    fontWeight: .bold,
+                    foregroundColor: isDark ? colors.brandAccent : colors.textPrimary,
+                    accessibilityLabel: locale == .idID ? "Total Saldo Bersih" : "Total Net Balance"
+                )
+                .minimumScaleFactor(0.68)
                 .lineLimit(1)
             }
 
-            Spacer(minLength: 0)
-
-            BudiMascotViewportView(
-                state: viewModel.budiState,
-                mode: mode,
-                ownerID: "dashboard_hero",
-                leaseManager: leaseManager,
-                locale: locale
+            Text(
+                locale == .idID
+                    ? "Double-entry ledger • Aman & real-time"
+                    : "Double-entry ledger • Live & audited"
             )
-            .scaleEffect(0.70)
-            .frame(width: 104, height: 104)
+            .font(BudgelyTypography.caption)
+            .foregroundStyle(isDark ? Color.white.opacity(0.62) : colors.textSecondary)
+            .lineLimit(1)
         }
-        .padding(CGFloat(BudgelySpacing.lg))
-        .background {
-            if isDark {
-                LinearGradient(
-                    colors: [Color(budgelyHex: 0x1C1C1E), Color(budgelyHex: 0x2B2212)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            } else {
-                colors.surfaceCard
-            }
-        }
-        .clipShape(.rect(cornerRadius: CGFloat(BudgelyErgonomics.heroCardRadius), style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: CGFloat(BudgelyErgonomics.heroCardRadius), style: .continuous)
-                .strokeBorder(
-                    isDark ? colors.brandAccent.opacity(0.35) : colors.borderSubtle,
-                    lineWidth: isDark ? 1.2 : 1
-                )
+    }
+
+    private var heroMascotView: some View {
+        BudiMascotViewportView(
+            state: viewModel.budiState,
+            mode: mode,
+            ownerID: "dashboard_hero",
+            leaseManager: leaseManager,
+            locale: locale
         )
-        .shadow(color: Color.black.opacity(isDark ? 0.42 : 0.06), radius: isDark ? 16 : 12, x: 0, y: 6)
+        .scaleEffect(0.70)
+        .frame(width: 104, height: 104)
+    }
+
+    @ViewBuilder
+    private var heroCardBackground: some View {
+        if isDark {
+            LinearGradient(
+                colors: [Color(budgelyHex: 0x1C1C1E), Color(budgelyHex: 0x2B2212)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        } else {
+            colors.surfaceCard
+        }
     }
 
     // MARK: - 3-Button Quick Actions Bar

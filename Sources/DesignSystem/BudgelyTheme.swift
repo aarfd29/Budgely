@@ -84,6 +84,19 @@ public extension Color {
         )
     }
 
+    /// Creates an sRGB SwiftUI `Color` from a 24-bit RGB hex literal (for example `0x4F46E5`).
+    ///
+    /// Note: `Double` scaling is strictly for visual sRGB channel normalization — never money.
+    init(budgelyHex rgb: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((rgb >> 16) & 0xFF) / 255.0,
+            green: Double((rgb >> 8) & 0xFF) / 255.0,
+            blue: Double(rgb & 0xFF) / 255.0,
+            opacity: 1.0
+        )
+    }
+
     /// Creates an sRGB SwiftUI `Color` from a `#RRGGBB` hex string, returning `nil` if invalid.
     init?(budgelyHexString: String) {
         guard let parsed = BudgelyHexColor(hex: budgelyHexString) else {
