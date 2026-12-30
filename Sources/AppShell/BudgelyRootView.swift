@@ -3,6 +3,7 @@ import SwiftUI
 import CoreContracts
 import BudgelyDesignSystem
 import BudgelySecurity
+import BudgelyPersistence
 import BudgelyMotion3D
 import BudgelyFeatures
 
